@@ -34,10 +34,10 @@
   .orbit{position:relative;width:220px;height:120px}
   .orbit-path{position:absolute;inset:0;border:1px dashed #ffffff2e;border-radius:50%}
   .earth{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #3E6E8E, #1B3550 70%);box-shadow:0 0 18px #3E6E8E55}
-  .sat{position:absolute;left:50%;top:50%;width:0;height:0;animation:orbit 14s linear infinite;offset-path:ellipse(110px 60px at 0 0)}
+  .sat{position:absolute;left:0;top:0;width:0;height:0;animation:orbit 14s linear infinite;offset-path:ellipse(110px 60px at 110px 60px)}
   .sat svg{position:absolute;left:-11px;top:-11px;width:22px;height:22px}
   @keyframes orbit{from{offset-distance:0%}to{offset-distance:100%}}
-  @supports not (offset-path: ellipse(1px 1px at 0 0)){ .sat{transform:translate(96px,-30px)} }
+  @supports not (offset-path: ellipse(1px 1px at 0 0)){ .sat{transform:translate(206px,30px)} }
   @media (prefers-reduced-motion: reduce){ .sat{animation:none;offset-distance:12%} }
 
   .lock .eyebrow{color:#C9C2B0}
