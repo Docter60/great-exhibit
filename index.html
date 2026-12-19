@@ -39,7 +39,7 @@
   /* While a phrase is checked the rest of the lock screen drops away and the orbit zooms in
      to fill the screen (its transform is set in script). On a miss it all comes back. */
   .lock > *{transition:opacity .45s ease .35s, transform .55s cubic-bezier(.3,.7,.3,1) .35s}
-  .lock.zoomed > :not(.orbit, .flyby, .morse){opacity:0;transform:translateY(36px);pointer-events:none;transition-delay:0s}
+  .lock.zoomed > :not(.orbit, .flyby, .morse, .zoom-hint){opacity:0;transform:translateY(36px);pointer-events:none;transition-delay:0s}
   .lock .orbit{transition:transform .8s cubic-bezier(.65,0,.35,1)}
   /* Christmas flybys drift across behind everything else on the lock screen */
   .flyby{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
@@ -52,6 +52,16 @@
   .tally:focus-visible{outline:2px solid var(--gold)}
   .tally.flash, .tally.full{color:var(--gold)}
   /* The radio: off unless switched on; when on, the beacon's Morse can be heard */
+  /* The zoom buttons, top left: a closer look (the orbit, or just the planet) until the
+     next click or key */
+  .zoom-btns{position:absolute;left:12px;top:10px;display:flex;gap:4px;margin:0}
+  .zoom-btns button{margin:0;padding:6px 8px;border:0;border-radius:4px;background:none;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#9C978B;cursor:pointer}
+  .zoom-btns button:hover, .zoom-btns button:focus-visible{color:var(--cream)}
+  .zoom-btns button:focus-visible{outline:2px solid var(--gold)}
+  .lock > .zoom-hint{transition-delay:0s}
+  .zoom-hint{position:absolute;left:0;right:0;bottom:5vh;margin:0;text-align:center;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#C9C2B0;opacity:0;pointer-events:none}
+  .lock.looking > .zoom-hint{opacity:.75;transition-delay:.9s}
+  .lock.still > *{transition:none !important}
   .radio{position:absolute;right:12px;top:10px;margin:0;padding:6px 8px;border:0;border-radius:4px;background:none;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#9C978B;cursor:pointer}
   .radio:hover, .radio:focus-visible{color:var(--cream)}
   .radio:focus-visible{outline:2px solid var(--gold)}
@@ -104,7 +114,8 @@
   .flyer svg{display:block;width:100%;height:100%}
   .lock.zoomed .orbit{transition-delay:.12s}
   /* NEM's dish, in the logo's colours, centred on the earth */
-  .dish{position:absolute;left:4px;top:8.8px;width:26px;height:16.4px;overflow:visible}
+  .dish{position:absolute;left:11.54px;top:13.56px;width:10.92px;height:6.88px;overflow:visible;filter:drop-shadow(0 0 .25px #EAF2FF) drop-shadow(0 0 1px #000a)}
+  /* over the city lights, which are dimmed behind it: a pale edge keeps it clear on the night side, and a soft dark halo sets it apart */
   .dish .d-ink{fill:#494D50}
   .dish .d-accent{fill:#AD1349}
   /* The link: while a phrase is sent, a faint beam runs from the dish's feed horn to the
@@ -117,7 +128,8 @@
   @media (prefers-reduced-motion: reduce){ .link line{animation:none} }
   .orbit-path{position:absolute;inset:0;border:1px dashed #ffffff2e;border-radius:50%}
   .earth{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;--glow-x:3px;--glow-y:-3px;--glow:#4F94C860;background:linear-gradient(248deg, transparent 48%, #040A14e0 62%, #02060C 74%), radial-gradient(circle at 70% 30%, #6AA8D2, #2F6A96 45%, #18395A 85%);box-shadow:inset -1.5px 1.5px 2px #C4E6FF70, 3px -3px 14px #4F94C860}
-  .earth .globe{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
+  .earth .globe, .earth .lights{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
+  .earth .lights{pointer-events:none;mix-blend-mode:screen}
   .earth.live{background:none;box-shadow:var(--glow-x) var(--glow-y) 14px var(--glow)}
   .sat{position:absolute;left:0;top:0;width:0;height:0;animation:orbit 14s linear infinite;offset-path:ellipse(110px 60px at 110px 60px)}
   .sat svg{position:absolute;left:-11px;top:-11px;width:22px;height:22px}
@@ -390,11 +402,13 @@
 <body>
 <main class="lock" id="lock">
   <div class="flyby" aria-hidden="true"><canvas class="snow-sky"></canvas><canvas class="tinsel-sky"></canvas></div>
+  <p class="zoom-btns"><button type="button" id="zoom-orbit" aria-label="Zoom in on the orbit">Zoom in</button><button type="button" id="zoom-planet" aria-label="Zoom in on the planet">Zoom to planet</button></p>
   <button type="button" class="radio" id="radio" aria-pressed="false">Radio off</button>
   <div class="orbit" aria-hidden="true">
     <div class="orbit-path"></div>
     <div class="earth">
       <canvas class="globe"></canvas>
+      <canvas class="lights"></canvas>
       <svg class="dish" viewBox="38 30 484 306"><path class="d-ink" d="M42 297Q270 226 403 38Q282 244 42 297Z"/><path class="d-accent" d="M64 301Q292 246 406 60Q300 258 64 301Z"/><path class="d-ink" d="M62 303Q300 262 408 80C345 190 350 300 500 322L205 313Q238 306 238 296Q236 287 200 289Q130 293 62 303Z"/><path class="d-accent d-feed" d="M209 131L249 167L236 179Z"/><path class="d-accent" d="M45 331Q280 316 515 326Q280 323 45 331Z"/></svg>
     </div>
     <svg class="link"><line/></svg>
@@ -418,6 +432,7 @@
   </form>
   <p class="lock-foot">This exhibit requires three keys</p>
   <p class="morse" id="morse" aria-hidden="true"></p>
+  <p class="zoom-hint" id="zoom-hint">Click anywhere or press any key to return</p>
   <button type="button" class="tally" id="tally" aria-haspopup="dialog" hidden></button>
 </main>
 
@@ -576,20 +591,68 @@ function spot(el) {
 
 // The zoom: the orbit moves to the middle of the screen and grows to fill most of it,
 // while the title, form and footer drop away. zoomOut() puts everything back.
-function zoomIn() {
-  if (reducedMotion.matches) return;
+// The zoom buttons use it too: zoomIn('orbit') is the same view, and zoomIn('planet') goes
+// closer, until the planet fills most of the screen.
+function zoomIn(view) {
+  if (reducedMotion.matches && !view) return;
+  const planet = view === 'planet';
   const l = lock.getBoundingClientRect();  // measured from layout, so a zoom still settling doesn't skew it
   const w = orbitBox.offsetWidth, h = orbitBox.offsetHeight;
-  const cx = l.left + orbitBox.offsetLeft + w / 2, cy = l.top + orbitBox.offsetTop + h / 2;
-  const scale = Math.min(innerWidth * .8 / w, innerHeight * .6 / h, 3.5);
+  const cx = l.left + orbitBox.offsetLeft + w / 2, cy = l.top + orbitBox.offsetTop + h / 2;  // the earth is at the centre
+  const scale = planet ? Math.min(innerWidth, innerHeight) * .62 / earthEl.offsetWidth
+    : Math.min(innerWidth * .8 / w, innerHeight * .6 / h, 3.5);
+  if (planet) {
+    const res = Math.min(1024, Math.ceil(earthEl.offsetWidth * scale * (devicePixelRatio || 1)));
+    if (res !== globeRes) { globeRes = res; drawEarth(); }  // redrawn sharp at the new size
+  }
   lock.classList.add('zoomed');
   orbitBox.style.transform = `translate(${innerWidth / 2 - cx}px, ${innerHeight / 2 - cy}px) scale(${scale})`;
 }
 function zoomOut() {
+  if (looking) lookDone();
   lock.classList.remove('zoomed');
   morseOut.classList.remove('on');
   orbitBox.style.transform = '';
 }
+
+// The zoom buttons. While zoomed in, the next click or key (anywhere) only brings the view
+// back, and does nothing else.
+let looking = null, lookBtn = null;  // which view the buttons are showing ('orbit' or 'planet')
+function lookBack(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.type === 'pointerdown') addEventListener('click', swallow, {capture: true, once: true});
+  zoomOut();
+  lookBtn?.focus({preventScroll: true});
+}
+function swallow(e) { e.preventDefault(); e.stopPropagation(); }
+function lookDone() {
+  looking = null;
+  removeEventListener('pointerdown', lookBack, true);
+  removeEventListener('keydown', lookBack, true);
+  lock.classList.remove('looking');
+  if (reducedMotion.matches) requestAnimationFrame(() => requestAnimationFrame(() => lock.classList.remove('still')));
+  setTimeout(() => { if (looking !== 'planet' && globeRes) { globeRes = 0; drawEarth(); } }, 1000);
+}
+for (const [id, view] of [['zoom-orbit', 'orbit'], ['zoom-planet', 'planet']]) {
+  const btn = $(id);
+  btn.addEventListener('click', () => {
+    if (looking || go.disabled || lock.hidden || lock.classList.contains('zoomed')) return;
+    looking = view;
+    lookBtn = btn;
+    btn.blur();
+    if (reducedMotion.matches) lock.classList.add('still');  // no sweep: straight there and back
+    lock.classList.add('looking');
+    zoomIn(view);
+    // After this click has finished, so it doesn't count as the one that returns.
+    setTimeout(() => {
+      if (looking !== view) return;
+      addEventListener('pointerdown', lookBack, true);
+      addEventListener('keydown', lookBack, true);
+    });
+  });
+}
+addEventListener('resize', () => { if (looking) zoomIn(looking); });
 const feedSpot = () => spot(dish.querySelector('.d-feed'));
 const satSpot = () => spot(sat.querySelector('.beacon'));
 
@@ -687,7 +750,7 @@ function answer(state) {
   light(state);
   ripple(state);
   packet(false, state, () => {
-    ring(orbitBox, feedSpot(), state, 46);
+    ring(orbitBox, feedSpot(), state, 46 * parseFloat(getComputedStyle(dish).width) / 26);  // in step with the dish's size
     if (run !== linkRun) return;
     orbitBox.classList.remove('linking');
     fadeUntil = performance.now() + 400;  // keep the beam on the satellite while it fades
@@ -746,49 +809,156 @@ function transmit(title, acquiring, locked, color, reveal) {
   });
 }
 
-// The earth as a geostationary satellite above your own longitude sees it right now: lit
-// where it's day, dark where it's night, with city lights on the night side. At local noon
-// it's full, at midnight it's dark, the evening side is on the left, and in December the
-// north pole is in shadow. Redrawn every minute.
+// The earth right now, as seen from straight above Middle River, Maryland (north up, east to
+// the right): lit where it's day, dark where it's night, and on the night side the lights of
+// real cities. North America fills the middle; Europe and Africa are on the right-hand edge
+// and South America at the bottom. Redrawn every minute.
 const earthEl = orbitBox.querySelector('.earth'), globe = earthEl.querySelector('.globe');
-// The sun's direction: x east (right), y north (up), z toward the viewer.
-function sunAt(d) {
-  const y = d.getFullYear();
-  const standard = Math.max(new Date(y, 0, 1).getTimezoneOffset(), new Date(y, 6, 1).getTimezoneOffset());
-  const hours = d.getHours() + d.getMinutes() / 60 - (standard - d.getTimezoneOffset()) / 60;  // solar-ish, without daylight saving
-  const H = (hours - 12) * Math.PI / 12;  // hour angle: positive in the afternoon, when the sun is west of us
-  const dayOfYear = (d - new Date(y, 0, 0)) / 864e5;
-  const dec = -23.44 * Math.PI / 180 * Math.cos(2 * Math.PI * (dayOfYear + 10) / 365);  // the sun's latitude
-  return [-Math.cos(dec) * Math.sin(H), Math.sin(dec), Math.cos(dec) * Math.cos(H)];
+const lightsEl = earthEl.querySelector('.lights'), lightsTmp = document.createElement('canvas');
+const VIEW_LAT = 39.33, VIEW_LON = -76.44, RAD = Math.PI / 180;
+// A place on the globe in the view's terms: x east (right), y north (up), z toward the viewer.
+function toView(lat, lon) {
+  const p = lat * RAD, l = (lon - VIEW_LON) * RAD, p0 = VIEW_LAT * RAD;
+  return [Math.cos(p) * Math.sin(l),
+    Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l),
+    Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l)];
 }
+// The sun's direction, from the point where it's overhead (the equation of time is ignored).
+function sunAt(d) {
+  const dayOfYear = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5;
+  const dec = -23.44 * Math.cos(2 * Math.PI * (dayOfYear + 10) / 365);  // the sun's latitude
+  const utc = d.getUTCHours() + d.getUTCMinutes() / 60;
+  return toView(dec, (12 - utc) * 15);
+}
+
+// Cities: [latitude, longitude, size], size roughly the metro population in millions.
+const CITIES = [
+  // United States
+  [40.71,-74.01,20],[34.05,-118.24,13],[41.88,-87.63,9.5],[32.78,-96.8,7.5],[29.76,-95.37,7],[38.91,-77.04,6.3],
+  [39.95,-75.17,6.2],[25.9,-80.2,6.1],[33.75,-84.39,6],[42.36,-71.06,4.9],[33.45,-112.07,4.9],[37.77,-122.42,4.7],
+  [33.95,-117.4,2],[42.33,-83.05,4.3],[47.61,-122.33,4],[44.98,-93.27,3.7],[32.72,-117.16,3.3],[27.95,-82.46,3.2],
+  [39.74,-104.99,3],[39.29,-76.61,2.8],[38.63,-90.2,2.8],[28.54,-81.38,2.7],[35.23,-80.84,2.7],[29.42,-98.49,2.6],
+  [45.52,-122.68,2.5],[38.58,-121.49,2.4],[40.44,-80,2.4],[30.27,-97.74,2.3],[36.17,-115.14,2.3],[39.1,-84.51,2.2],
+  [39.1,-94.58,2.2],[39.96,-83,2.1],[39.77,-86.16,2.1],[41.5,-81.69,2.1],[37.34,-121.89,2],[36.16,-86.78,2],
+  [36.85,-76.1,1.8],[41.82,-71.41,1.7],[30.33,-81.66,1.6],[43.04,-87.91,1.6],[35.78,-78.64,1.4],[35.47,-97.52,1.4],
+  [35.15,-90.05,1.3],[37.54,-77.44,1.3],[38.25,-85.76,1.3],[29.95,-90.07,1.3],[40.76,-111.89,1.3],[41.76,-72.67,1.2],
+  [42.89,-78.88,1.1],[33.52,-86.8,1.1],[42.96,-85.66,1.1],[43.16,-77.61,1],[32.22,-110.97,1],[36.15,-95.99,1],
+  [36.74,-119.79,1],[41.26,-95.94,1],[35.08,-106.65,.9],[31.76,-106.49,.9],[42.65,-73.75,.9],[34.85,-82.4,.9],
+  [35.96,-83.92,.9],[41.31,-72.92,.9],[35.37,-119.02,.9],[26.2,-98.23,.9],[32.78,-79.93,.8],[34,-81.03,.8],
+  [39.76,-84.19,.8],[30.45,-91.19,.8],[26.64,-81.87,.8],[27.34,-82.53,.8],[40.6,-75.49,.8],[37.96,-121.29,.8],
+  [41.59,-93.62,.7],[43.62,-116.2,.7],[34.75,-92.29,.7],[42.1,-72.59,.7],[47.66,-117.43,.6],[37.69,-97.34,.6],
+  [40.27,-76.88,.6],[43.05,-76.15,.6],[41.65,-83.54,.6],[43.07,-89.4,.6],[38.04,-84.5,.5],[35.05,-85.31,.5],
+  [32.3,-90.18,.5],[30.42,-87.22,.5],[43.66,-70.26,.5],[40.04,-76.31,.5],[39.53,-119.81,.5],[41.41,-75.66,.5],
+  [30.69,-88.04,.4],[32.53,-93.75,.4],[27.8,-97.4,.4],[32.08,-81.09,.4],[30.44,-84.28,.4],[39.74,-75.55,.4],
+  [61.22,-149.9,.4],[21.31,-157.86,.9],[45.78,-108.5,.2],[46.88,-96.79,.25],[43.55,-96.73,.25],[44.48,-73.21,.2],
+  [37.27,-79.94,.3],[36.07,-79.79,.8],[35.6,-82.55,.4],[33.21,-87.57,.25],[31.32,-89.29,.2],[34.73,-86.59,.5],
+  [32.37,-86.3,.4],[44.51,-88.01,.3],[46.79,-92.1,.2],[40.81,-96.7,.35],[38.97,-95.24,.2],[37.21,-93.29,.5],
+  [38.95,-92.33,.2],[40.69,-89.59,.4],[39.8,-89.64,.2],[41.08,-85.14,.4],[42.27,-89.09,.3],[33.58,-101.86,.3],
+  [35.22,-101.83,.25],[31.55,-97.15,.3],[32.45,-99.73,.2],[31.99,-102.08,.3],[34.6,-98.39,.15],[36.37,-94.2,.5],
+  // Canada
+  [43.65,-79.38,6.2],[45.5,-73.57,4.3],[49.28,-123.12,2.6],[51.05,-114.07,1.5],[53.55,-113.49,1.4],[45.42,-75.7,1.4],
+  [49.9,-97.14,.8],[46.81,-71.21,.8],[43.26,-79.87,.8],[44.65,-63.58,.4],[52.13,-106.67,.3],[50.45,-104.61,.25],
+  [42.98,-81.25,.5],[47.56,-52.71,.2],[43.45,-80.49,.5],[46.24,-63.13,.1],[45.27,-66.06,.15],[48.43,-123.37,.4],
+  // Mexico, Central America and the Caribbean
+  [19.43,-99.13,21],[20.66,-103.35,5],[25.69,-100.32,5],[19.04,-98.21,3],[32.51,-117.04,2.2],[21.12,-101.68,1.9],
+  [31.69,-106.42,1.5],[19.29,-99.66,2.3],[20.59,-100.39,1.3],[22.15,-100.98,1.2],[20.97,-89.59,1.2],[28.63,-106.07,1],
+  [29.07,-110.96,.9],[24.81,-107.39,1],[21.16,-86.85,.9],[16.85,-99.82,.9],[19.17,-96.13,.9],[17.06,-96.73,.6],
+  [22.25,-97.86,.8],[25.43,-101,1],[21.88,-102.29,1],[19.7,-101.19,.9],[23.25,-106.41,.5],[17.99,-92.93,.8],
+  [16.75,-93.12,.7],[25.54,-103.41,1.3],[32.62,-115.45,1],[27.48,-109.93,.4],[18.92,-99.23,1],
+  [14.63,-90.51,3],[13.69,-89.22,1.8],[14.07,-87.19,1.3],[15.5,-88.03,1],[12.11,-86.24,1.4],[9.93,-84.08,1.4],
+  [8.98,-79.52,1.9],[23.11,-82.37,2.1],[18.49,-69.93,3.3],[19.45,-70.69,1],[18.59,-72.31,.6],[18.47,-66.11,2],
+  [18,-76.79,1.2],[25.05,-77.35,.3],[20.02,-75.82,.5],[18.2,-67.14,.3],[10.65,-61.5,.6],[13.1,-59.6,.3],
+  // South America
+  [4.71,-74.07,11],[6.24,-75.58,4],[3.45,-76.53,2.8],[10.96,-74.8,2.3],[10.39,-75.48,1.1],[10.48,-66.9,3],
+  [10.64,-71.64,2],[10.16,-68,1.8],[-.18,-78.47,2],[-2.17,-79.92,3],[-12.05,-77.04,11],[-33.45,-70.67,7],
+  [-34.6,-58.38,15],[-23.55,-46.63,22],[-22.91,-43.17,13],[-19.92,-43.94,6],[-15.79,-47.88,4.7],[-12.97,-38.5,4],
+  [-3.73,-38.52,4],[-8.05,-34.88,4],[-30.03,-51.23,4.3],[-25.43,-49.27,3.7],[-3.12,-60.02,2.2],[-1.46,-48.49,2.5],
+  [-16.69,-49.26,2.5],[-34.9,-56.16,1.9],[-25.26,-57.58,2.3],[-16.5,-68.15,1.8],[-17.78,-63.18,1.7],[-31.42,-64.18,1.6],
+  [-32.95,-60.65,1.3],[-32.89,-68.84,1],[-22.9,-47.06,3],[-8.11,-79.03,1],[-16.4,-71.54,1],[7.89,-72.5,.8],
+  [-5.79,-35.21,1.4],[-9.67,-35.74,1.2],[-20.32,-40.34,1.9],[-27.6,-48.55,1.2],[-2.53,-44.3,1.5],[-5.09,-42.8,1],
+  // Europe, Africa and the Atlantic, toward the right-hand edge
+  [51.51,-.13,14],[48.86,2.35,12],[40.42,-3.7,6.7],[41.39,2.17,5.6],[52.52,13.4,6],[41.9,12.5,4.3],[45.46,9.19,7],
+  [50.85,4.35,2.1],[52.37,4.9,2.5],[51.92,4.48,1.8],[53.55,10,3.3],[48.14,11.58,2.9],[50.11,8.68,2.7],[51.23,6.78,3],
+  [51.45,7.01,5],[50.94,6.96,2],[48.78,9.18,2.8],[38.72,-9.14,2.9],[41.15,-8.61,1.7],[53.35,-6.26,1.9],[53.48,-2.24,2.8],
+  [52.49,-1.89,2.9],[55.86,-4.25,1.8],[53.8,-1.55,1.9],[45.76,4.84,2.3],[43.3,5.37,1.9],[43.6,1.44,1.4],[44.84,-.58,1.2],
+  [47.22,-1.55,1],[50.63,3.06,1.2],[48.57,7.75,.8],[46.2,6.14,.9],[47.38,8.54,1.4],[40.85,14.27,3.1],[45.07,7.69,1.7],
+  [44.49,11.34,1],[43.77,11.26,1],[45.44,12.32,.9],[37.39,-5.98,1.5],[39.47,-.38,1.6],[36.72,-4.42,1],[43.26,-2.93,1],
+  [48.21,16.37,2.8],[50.08,14.44,2.6],[47.5,19.04,3],[52.23,21.01,3.1],[50.06,19.94,1.4],[55.68,12.57,2],
+  [59.91,10.75,1.5],[59.33,18.07,2.4],[60.17,24.94,1.5],[64.15,-21.94,.2],[55.75,37.62,17],[59.93,30.36,5.4],
+  [50.45,30.52,3.5],[53.9,27.56,2],[44.43,26.1,2.2],[42.7,23.32,1.4],[44.79,20.45,1.7],[37.98,23.73,3.2],
+  [41.01,28.98,15],[39.93,32.86,5],[30.04,31.24,20],[31.2,29.92,5],[33.57,-7.59,4.3],[34.02,-6.84,1.9],
+  [31.63,-8.01,1.3],[36.75,3.06,3.4],[36.81,10.18,2.4],[35.7,-.63,1.5],[32.89,13.19,1.1],[6.52,3.38,15],
+  [5.6,-.19,2.5],[5.36,-4.01,5],[14.72,-17.47,3.1],[12.64,-8,2.5],[9.06,7.5,3],[12,8.52,4],[7.38,3.95,3.6],
+  [9.54,-13.68,1.7],[6.3,-10.8,1.5],[13.51,2.11,1.3],[12.37,-1.52,2.8],[11.86,-15.6,.5],[18.08,-15.98,1.2],
+  [28.12,-15.43,.4],[28.47,-16.25,.4],[32.65,-16.91,.2],[37.74,-25.67,.1],[15.12,-23.6,.1]
+];
+// Strings of towns along the busiest highways (and through the busiest country), as night
+// photos show them: [from latitude, from longitude, to latitude, to longitude, towns].
+const ROADS = [
+  [25.8,-80.2,30.3,-81.7,26],[30.3,-81.7,32.1,-81.1,12],[32.1,-81.1,35.8,-78.6,22],[35.8,-78.6,37.5,-77.4,12],
+  [37.5,-77.4,42.4,-71.1,50],[42.4,-71.1,43.7,-70.3,8],[40.7,-74,42.7,-73.8,14],[42.7,-73.8,42.9,-78.9,24],
+  [42.9,-78.9,41.5,-81.7,12],[41.5,-81.7,41.9,-87.6,26],[41.9,-87.6,43,-87.9,8],[39.3,-76.6,40.4,-80,22],
+  [40.4,-80,40,-83,14],[40,-83,39.8,-86.2,14],[39.8,-86.2,38.6,-90.2,18],[38.6,-90.2,39.1,-94.6,18],
+  [39.1,-94.6,39.7,-105,30],[41.9,-87.6,42.3,-83,18],[42.3,-83,43.7,-79.4,16],[43.7,-79.4,45.5,-73.6,22],
+  [45.5,-73.6,46.8,-71.2,10],[33.7,-84.4,35.2,-80.8,16],[35.2,-80.8,35.8,-78.6,10],[33.7,-84.4,36.2,-86.8,16],
+  [36.2,-86.8,38.3,-85.8,10],[38.3,-85.8,39.1,-84.5,6],[39.1,-84.5,40,-83,8],[41.9,-87.6,38.6,-90.2,20],
+  [41.9,-87.6,44.98,-93.3,26],[33.7,-84.4,30.3,-81.7,18],[30.4,-87.2,29.95,-90.1,10],[29.95,-90.1,29.8,-95.4,22],
+  [29.8,-95.4,29.4,-98.5,14],[29.4,-98.5,30.3,-97.7,6],[30.3,-97.7,32.8,-96.8,14],[32.8,-96.8,35.5,-97.5,14],
+  [35.5,-97.5,39.1,-94.6,16],[32.8,-96.8,32.3,-90.2,18],[32.3,-90.2,33.5,-86.8,14],[33.5,-86.8,33.7,-84.4,10],
+  [35.2,-90,36.2,-86.8,14],[35.2,-90,38.6,-90.2,14],[27.9,-82.5,28.5,-81.4,6],[28.5,-81.4,25.9,-80.2,10],
+  [34.05,-118.2,32.7,-117.2,8],[34.05,-118.2,37.8,-122.4,26],[37.8,-122.4,38.6,-121.5,6],[38.6,-121.5,45.5,-122.7,22],
+  [45.5,-122.7,47.6,-122.3,10],[47.6,-122.3,49.3,-123.1,6],[34.05,-118.2,36.2,-115.1,10],[34.05,-118.2,33.4,-112.1,14],
+  [33.4,-112.1,32.2,-111,6],[32.2,-111,31.8,-106.5,10],[31.8,-106.5,29.4,-98.5,14],[40.8,-111.9,43.6,-116.2,8],
+  [19.4,-99.1,20.7,-103.4,18],[19.4,-99.1,25.7,-100.3,22],[19.4,-99.1,19.2,-96.1,10],[25.7,-100.3,26.2,-98.2,6],
+  [-23.6,-46.6,-22.9,-43.2,14],[-23.6,-46.6,-25.4,-49.3,10],[-22.9,-43.2,-19.9,-43.9,10],[-34.6,-58.4,-31.4,-64.2,10],
+  [51.5,-.1,53.5,-2.2,12],[48.9,2.4,50.9,4.4,10],[50.9,4.4,51.5,7,10],[51.5,7,52.5,13.4,14],[48.9,2.4,45.8,4.8,12],
+  [45.8,4.8,43.3,5.4,8],[45.5,9.2,41.9,12.5,14],[40.4,-3.7,41.4,2.2,12],[48.1,11.6,48.2,16.4,10]
+];
+// Small towns spread through the most settled country (all land): [south, north, west, east, towns].
+const COUNTRY = [
+  [33,41,-95,-79,420],[30,41,-100,-95,90],[30.5,33,-91,-81.5,90],[41,43,-80,-73.5,70],[26,28.5,-81.9,-80.4,40],
+  [41,43,-91,-88,50],[18,22,-103,-97,90],[47,53,-1,15,170],[37.5,42.5,-6,-1,40],[-23,-18,-50,-44,60],[43,46,7,13,40]
+];
 let cityLights = null;
-function makeCityLights(N) {  // clusters of lights in fixed places, the same on every visit
+function makeCityLights(N) {  // the same lights on every visit
   let seed = 1225;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const map = new Float32Array(N * N), px = Math.max(1, N / 128);
-  const dot = (x, y, v) => {
+  const map = new Float32Array(N * N), px = Math.max(1, Math.round(N / 220));  // whole pixels, or the dots land nowhere
+  const dot = (lat, lon, v) => {
+    const [x, y, z] = toView(lat, lon);
+    if (z <= 0) return;  // round the back of the earth
     const i = Math.round((x + 1) / 2 * N), j = Math.round((1 - y) / 2 * N);
     for (let dj = -px + 1; dj < px; dj++) for (let di = -px + 1; di < px; di++) {
-      const k = (j + dj) * N + i + di;
-      if (k >= 0 && k < map.length) map[k] += v;
+      const k = (j + dj) * N + i + di, soft = 1 - (di * di + dj * dj) / (px * px);  // round, fading out
+      if (k >= 0 && k < map.length && soft > 0) map[k] += v * soft;
     }
   };
-  for (let c = 0; c < 8; c++) {  // cities: a bright core with suburbs thinning out around it
-    const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * .8, cx = Math.cos(a) * r, cy = Math.sin(a) * r;
-    const spread = .03 + rand() * .06, n = 14 + rand() * 30 | 0;
+  const gauss = () => Math.sqrt(-2 * Math.log(rand() + 1e-9));
+  for (const [lat, lon, size] of CITIES) {  // a bright core with suburbs thinning out around it
+    const s = Math.sqrt(size), spread = .12 + .16 * s, n = 10 + 24 * s | 0;
+    dot(lat, lon, .8 + .25 * s);
     for (let k = 0; k < n; k++) {
-      const g = Math.sqrt(-2 * Math.log(rand() + 1e-9)) * spread, t = rand() * Math.PI * 2;
-      dot(cx + Math.cos(t) * g, cy + Math.sin(t) * g * .7, (.3 + rand() * .7) * Math.exp(-g / spread / 2));
+      const g = gauss() * spread, t = rand() * Math.PI * 2;
+      dot(lat + Math.cos(t) * g, lon + Math.sin(t) * g / Math.cos(lat * RAD), (.25 + rand() * .5) * Math.exp(-g / spread / 2) * (.5 + .15 * s));
     }
   }
-  for (let k = 0; k < 14; k++) { const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * .9; dot(Math.cos(a) * r, Math.sin(a) * r, .1 + rand() * .3); }  // towns
+  for (const [a, b, c, d, n] of ROADS) for (let k = 0; k < n; k++) {
+    const f = rand();
+    dot(a + (c - a) * f + (rand() - .5) * .35, b + (d - b) * f + (rand() - .5) * .35, .08 + rand() * .22);
+  }
+  for (const [s, n, w, e, count] of COUNTRY) for (let k = 0; k < count; k++) {
+    dot(s + (n - s) * rand(), w + (e - w) * rand(), .04 + rand() ** 2 * .22);
+  }
   return map;
 }
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+let globeRes = 0;  // set while the zoom button has the planet filling the screen
 function drawEarth(d = new Date()) {
-  const N = Math.min(256, Math.ceil(34 * 3.5 * (devicePixelRatio || 1)));  // sharp even when zoomed in
-  if (globe.width !== N) { globe.width = globe.height = N; cityLights = makeCityLights(N); }
+  const N = globeRes || Math.min(256, Math.ceil(34 * 3.5 * (devicePixelRatio || 1)));  // sharp even when zoomed in
+  if (globe.width !== N) { globe.width = globe.height = lightsEl.width = lightsEl.height = N; cityLights = makeCityLights(N); }
   const ctx = globe.getContext('2d'), img = ctx.createImageData(N, N), px = img.data;
+  // The city lights have a layer of their own, above the dish, so the logo doesn't hide them.
+  const lctx = lightsEl.getContext('2d'), limg = new ImageData(N, N), lpx = limg.data;
   const [sx, sy, sz] = sunAt(d);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = (i + .5) / N * 2 - 1, y = 1 - (j + .5) / N * 2, r = Math.hypot(x, y);
@@ -801,13 +971,28 @@ function drawEarth(d = new Date()) {
     R += 255 * glint + 120 * haze; G += 255 * glint + 190 * haze; B += 255 * glint + 230 * haze;
     const dusk = Math.max(0, 1 - Math.abs(l + .02) / .08) * .3;  // a warm band along the terminator
     R += 120 * dusk; G += 50 * dusk;
-    const lights = cityLights[j * N + i] * (1 - smooth(-.14, .03, l)) * (.4 + .6 * z);  // dimmer toward the limb
-    R += 255 * lights; G += 190 * lights; B += 100 * lights;
-    const k = (j * N + i) * 4;
+    const k = (j * N + i) * 4, edge = Math.min(1, (1 - r) * N / 2 + .5);  // a smooth edge
     px[k] = R; px[k + 1] = G; px[k + 2] = B;
-    px[k + 3] = 255 * Math.min(1, (1 - r) * N / 2 + .5);  // a smooth edge
+    px[k + 3] = 255 * edge;
+    // lights come on through dusk, dimmer toward the limb; the brightest cores go white
+    // ...held back behind the dish, so the brightest stretch of lights doesn't drown out the logo
+    const behind = .3 + .7 * smooth(.55, 1.25, (x / .4) ** 2 + (y / .27) ** 2);
+    const lights = cityLights[j * N + i] * (1 - smooth(-.12, .05, l)) * (.5 + .5 * z) * behind;
+    if (lights > .01) {
+      const hot = Math.min(1, Math.max(0, lights - 1));
+      lpx[k] = 255; lpx[k + 1] = 188 + 62 * hot; lpx[k + 2] = 100 + 130 * hot;
+      lpx[k + 3] = 255 * Math.min(1, lights * 1.6) * edge;
+    }
   }
   ctx.putImageData(img, 0, 0);
+  // the lights with a soft glow around them, as in a night photo (where the browser can blur)
+  if (lightsTmp.width !== N) lightsTmp.width = lightsTmp.height = N;
+  lightsTmp.getContext('2d').putImageData(limg, 0, 0);
+  lctx.clearRect(0, 0, N, N);
+  lctx.filter = `blur(${(N / 140).toFixed(1)}px)`;
+  lctx.drawImage(lightsTmp, 0, 0);
+  lctx.filter = 'none';
+  lctx.drawImage(lightsTmp, 0, 0);
   // the glow around the earth leans toward the sun, and fades as less of the face is lit
   earthEl.style.setProperty('--glow-x', `${(sx * 3).toFixed(1)}px`);
   earthEl.style.setProperty('--glow-y', `${(-sy * 3).toFixed(1)}px`);

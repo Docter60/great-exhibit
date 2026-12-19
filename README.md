@@ -8,7 +8,7 @@ Visitors see a lock screen. The exhibit opens only when someone enters the full 
 
 `index.html` is the whole site: no build step, no dependencies. The exhibit itself is stored in the page only as ciphertext (the `const P = {...}` line). The browser derives a key from the phrase (PBKDF2-SHA-256) and decrypts the exhibit (AES-256-GCM). Nothing is checked on a server, so the plaintext never needs to exist anywhere public.
 
-The Earth in the orbit is the real Earth right now, as a geostationary satellite above your own longitude would see it: full at local noon, dark with city lights at midnight, lit on the right in the morning and on the left in the evening, with the pole tilted into shadow in winter. It's redrawn every minute.
+The Earth in the orbit is the real Earth right now, as seen from straight above Middle River, Maryland, with north up: lit where it's day and dark where it's night, with the sun's real position for the date and time (so in winter the north is in shadow even at noon). On the night side the lights of real cities come on through dusk: North America fills the middle, with Europe and West Africa on the right-hand edge and South America at the bottom. The NEM dish sits over the lights, which are dimmed in a soft oval behind it, with a pale edge and a soft dark halo so the logo stays clear. It's redrawn every minute.
 
 The line above the title counts down to opening day, mission-control style (`T−5d 07:00:56`). On Christmas Day it reads **Now open · Merry Christmas** and it snows on the lock screen. From then on it just says **Now open**.
 
@@ -27,6 +27,8 @@ When a phrase is submitted, the title and form drop away and the view zooms in o
 A few seasonal phrases aren't misses at all: the beacon answers in icy blue, the form comes back with a reply, and something happens on the lock screen. They're left for visitors to find.
 
 The **Radio** switch in the top corner turns on sound: the Morse is keyed as audible tones and each answer gets its own little chord. It starts off and remembers the choice in that browser.
+
+The **Zoom in** and **Zoom to planet** buttons in the other corner take a closer look: the first gives the same view of the orbit that a sent phrase gets, and the second goes in until the Earth fills most of the screen, redrawn sharp at that size. The next click or key press anywhere brings the view back, without also pressing whatever is under it.
 
 **Room phrases** are near-misses that open a bonus **back room** instead of the exhibit: outtakes and inside jokes, each sealed under its own phrase the same way the exhibit is sealed under the real one. The page stores only a hash of each room phrase to recognize it. `tools/rooms/` has three starter rooms to build from: collections storage, index cards in an archive reading room, and parts drawers on a workshop pegboard. Each room's transmission title, lobby reply and look come from its own header.
 
