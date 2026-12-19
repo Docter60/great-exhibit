@@ -184,7 +184,10 @@ async function main() {
         `  mkdir -p rooms && cp tools/rooms/storage.example.html ${shown}`);
     });
     warnIfTracked(file);
-    const room = { hash, id: await roomId(file), ...(await sealBox(plaintext, phrase, P.iter)) };
+    // --uncounted marks a room the page leaves out of its tally of rooms to find (the vault,
+    // which opens once its key has been filled in). A replaced room keeps the mark.
+    const uncounted = flags.has('--uncounted') || rooms[at]?.uncounted;
+    const room = { hash, id: await roomId(file), ...(uncounted ? { uncounted: true } : {}), ...(await sealBox(plaintext, phrase, P.iter)) };
     const next = at < 0 ? [...rooms, room] : rooms.map((r, i) => i === at ? room : r);
     await save(withRooms(P, next));
     return console.log(`Sealed ${shown} as ${at < 0 ? 'a new' : 'the'} back room (${next.length} in all). ` +
@@ -198,7 +201,8 @@ async function main() {
   node tools/seal.mjs open-room [file]   decrypt a back room into file (default rooms/<phrase>.html)
   node tools/seal.mjs seal-room [file]   encrypt file as the back room for a room phrase
   node tools/seal.mjs remove-room        take a back room out of index.html
-Options: --new-phrase (seal: use a different phrase), --new (seal-room: add a room under a new phrase)
+Options: --new-phrase (seal: use a different phrase), --new (seal-room: add a room under a new phrase),
+         --uncounted (seal-room: leave the room out of the page's tally of rooms to find)
 Env:     EXHIBIT_PHRASE, EXHIBIT_ROOM (skip the prompts; EXHIBIT_DECOY still works for EXHIBIT_ROOM)`);
 }
 
