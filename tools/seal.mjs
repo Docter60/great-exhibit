@@ -28,11 +28,15 @@ const { subtle } = globalThis.crypto;
 const enc = new TextEncoder();
 
 const normalize = s => s.toUpperCase().replace(/[^A-Z]/g, '');
-// The rooms: [{hash, salt, iv, ct}]. Older pages kept one room as {decoy, room}.
+// The rooms: [{hash, id, salt, iv, ct}]. Older pages kept one room as {decoy, room}.
+// id names the room for the page's tally of rooms found. It comes from the room's file
+// name, so a room sealed from one file under two phrases counts as one room, and editing
+// a room doesn't reset anyone's progress.
 const roomsOf = P => P.rooms ?? (P.decoy && P.room ? [{ hash: P.decoy, ...P.room }] : []);
 const withRooms = (P, rooms) => { const { decoy, room, rooms: _, ...rest } = P; return { ...rest, rooms }; };
 const b64 = buf => Buffer.from(buf).toString('base64');
 const unb64 = s => new Uint8Array(Buffer.from(s, 'base64'));
+const roomId = async file => (await sha256(`room:${path.basename(file, '.html')}`)).slice(0, 12);
 const sha256 = async s => Buffer.from(await subtle.digest('SHA-256', enc.encode(s))).toString('hex');
 
 async function deriveKey(phrase, salt, iter, usage) {
@@ -180,7 +184,7 @@ async function main() {
         `  mkdir -p rooms && cp tools/rooms/storage.example.html ${shown}`);
     });
     warnIfTracked(file);
-    const room = { hash, ...(await sealBox(plaintext, phrase, P.iter)) };
+    const room = { hash, id: await roomId(file), ...(await sealBox(plaintext, phrase, P.iter)) };
     const next = at < 0 ? [...rooms, room] : rooms.map((r, i) => i === at ? room : r);
     await save(withRooms(P, next));
     return console.log(`Sealed ${shown} as ${at < 0 ? 'a new' : 'the'} back room (${next.length} in all). ` +

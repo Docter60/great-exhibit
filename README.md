@@ -12,7 +12,9 @@ The Earth in the orbit is the real Earth right now, as a geostationary satellite
 
 Every so often something drifts across the lock screen behind everything else: a present, candy cane, bauble, tree, star, snowflake, gingerbread person, stocking or bell, a glowing vacuum tube, a beetle-shaped soldering kit like the WeevilEye from the workshop, and now and then one of two pups (one in a space helmet, one flying a sleigh). Every 18 to 40 seconds a burst of long silver tinsel strands sprays in from one side, each one a jointed rope of short segments that flexes at the joints, catching the light as it turns, while it streams straight across until it leaves the screen.
 
-Flybys can be caught: click one and it spins away in a burst of sparkles with a little bell. The corner keeps count of the 16 kinds caught on that browser. Catching both pups sends them past together in a pup parade, and catching every kind sets off a tinsel shower.
+Flybys can be caught: click one and it spins away in a burst of sparkles with a little bell. Catching both pups sends them past together in a pup parade, and catching every kind sets off a tinsel shower.
+
+Once something has been found, a counter in the corner of the lock screen shows rooms found (the exhibit and each back room) and flybys caught, e.g. `Rooms 3/7 · Caught 5/16`. Clicking it opens **Your finds**: each room found, with its name and the phrase that opened it, and the rest left as undiscovered; and the 16 flybys, pictured once caught and as plain gray boxes until then. Clicking a found room closes the log, enters its phrase and sends it, so the transmission plays and the room opens. Progress is saved in that browser only, and **Start over** clears it. A room sealed from one file under two phrases counts once: `seal-room` gives each room an id from its file name.
 
 The phrase is normalized before use: uppercase, letters only. `Red green-blue`, `REDGREENBLUE` and `red green blue` are the same phrase.
 
@@ -54,7 +56,7 @@ EXHIBIT_ROOM=<phrase> node tools/seal.mjs seal-room   # encrypt it back into ind
 
 The little tree at the bottom of the exhibit, `ctree.webp`, isn't sealed: the page adds it above the exhibit's footer once the exhibit opens, so it shows without a re-seal. Anyone can still fetch the image file from the site directly, so don't put anything secret there.
 
-The exhibit's markup is styled by the CSS in `index.html` (`.ex-head`, `.labels`/`.label`, `.telstar`, `.note`, `.ex-foot`), so keep to those classes or add styles there. The back rooms use `.st-head`, `.crates`/`.crate`, `.bin`, `.stamp` and `.st-foot`. The header's `data-signal`, `data-status`, `data-reply` and `data-theme` (`archive` or `workshop`; leave it out for storage) name the room and set its look; `tools/rooms/storage.example.html` explains each.
+The exhibit's markup is styled by the CSS in `index.html` (`.ex-head`, `.labels`/`.label`, `.telstar`, `.note`, `.ex-foot`), so keep to those classes or add styles there. The back rooms use `.st-head`, `.crates`/`.crate`, `.bin`, `.stamp` and `.st-foot`. The header's `data-signal`, `data-status`, `data-reply` and `data-theme` (`archive`, `workshop`, `collections`, `conference` or `kitchen`; leave it out for storage) name the room and set its look; `tools/rooms/storage.example.html` explains each.
 
 ## Deploying
 
