@@ -1,0 +1,201 @@
+#!/usr/bin/env node
+// Edit the encrypted exhibit and its back rooms without committing their plaintext.
+//
+//   node tools/seal.mjs open  [file]       decrypt index.html's payload into file (default exhibit.html)
+//   node tools/seal.mjs seal  [file]       encrypt file back into index.html with a fresh salt and IV
+//   node tools/seal.mjs check              confirm a phrase unlocks index.html
+//   node tools/seal.mjs open-room [file]   decrypt a back room into file (default rooms/<phrase>.html)
+//   node tools/seal.mjs seal-room [file]   encrypt file as the back room for a room phrase
+//   node tools/seal.mjs remove-room        take the room for a room phrase out of index.html
+//
+// The phrase comes from EXHIBIT_PHRASE or a hidden prompt, and is normalized exactly as the
+// page does it: uppercase, letters only. `seal` refuses a phrase that doesn't unlock the current
+// payload, so a typo can't silently lock the team out; pass --new-phrase to change it on purpose.
+// A room phrase (EXHIBIT_ROOM, or the older EXHIBIT_DECOY) is a near-miss that opens a bonus
+// room instead of the exhibit; each room is sealed under its own phrase. `seal-room` replaces
+// the room for a phrase it already knows, and adds a room only with --new, so a typo can't
+// quietly create a stray one.
+
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PAGE = path.join(ROOT, 'index.html');
+const LINE = /^const P = (\{.*\});$/m;
+const { subtle } = globalThis.crypto;
+const enc = new TextEncoder();
+
+const normalize = s => s.toUpperCase().replace(/[^A-Z]/g, '');
+// The rooms: [{hash, salt, iv, ct}]. Older pages kept one room as {decoy, room}.
+const roomsOf = P => P.rooms ?? (P.decoy && P.room ? [{ hash: P.decoy, ...P.room }] : []);
+const withRooms = (P, rooms) => { const { decoy, room, rooms: _, ...rest } = P; return { ...rest, rooms }; };
+const b64 = buf => Buffer.from(buf).toString('base64');
+const unb64 = s => new Uint8Array(Buffer.from(s, 'base64'));
+const sha256 = async s => Buffer.from(await subtle.digest('SHA-256', enc.encode(s))).toString('hex');
+
+async function deriveKey(phrase, salt, iter, usage) {
+  const base = await subtle.importKey('raw', enc.encode(phrase), 'PBKDF2', false, ['deriveKey']);
+  return subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, [usage]);
+}
+
+async function decrypt(P, phrase) {
+  const key = await deriveKey(phrase, unb64(P.salt), P.iter, 'decrypt');
+  try {
+    return new TextDecoder().decode(await subtle.decrypt({ name: 'AES-GCM', iv: unb64(P.iv) }, key, unb64(P.ct)));
+  } catch {
+    return null;
+  }
+}
+
+async function encrypt(plaintext, phrase, iter) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(phrase, salt, iter, 'encrypt');
+  const ct = await subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plaintext));
+  return { salt: b64(salt), iv: b64(iv), ct: b64(ct) };
+}
+
+function promptHidden(question) {
+  const { stdin, stderr } = process;
+  if (!stdin.isTTY) throw new Error('No terminal for a prompt: set EXHIBIT_PHRASE instead.');
+  return new Promise(resolve => {
+    stderr.write(question);
+    stdin.setRawMode(true);
+    stdin.setEncoding('utf8');
+    stdin.resume();
+    let s = '';
+    const finish = () => { stdin.off('data', onData); stdin.setRawMode(false); stdin.pause(); stderr.write('\n'); };
+    const onData = chunk => {
+      for (const c of chunk) {
+        if (c === '\u0003') { finish(); process.exit(130); }
+        if (c === '\r' || c === '\n') { finish(); return resolve(s); }
+        s = (c === '\u007f' || c === '\b') ? s.slice(0, -1) : s + c;
+      }
+    };
+    stdin.on('data', onData);
+  });
+}
+
+async function askPhrase(label, envName) {
+  const raw = process.env[envName] ?? await promptHidden(`${label}: `);
+  const phrase = normalize(raw);
+  if (!phrase) throw new Error(`${label} has no letters in it.`);
+  return phrase;
+}
+
+function warnIfTracked(file) {
+  try {
+    execFileSync('git', ['check-ignore', '-q', file], { cwd: ROOT });
+  } catch {
+    console.error(`Warning: ${path.relative(ROOT, file)} is not git-ignored. The repo is public: never commit the plaintext.`);
+  }
+}
+
+async function sealBox(plaintext, phrase, iter) {
+  const box = await encrypt(plaintext, phrase, iter);
+  if (await decrypt({ ...box, iter }, phrase) !== plaintext) throw new Error('Round-trip check failed; index.html was not changed.');
+  return box;
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const flags = new Set(args.filter(a => a.startsWith('--')));
+  const [cmd = 'help', fileArg] = args.filter(a => !a.startsWith('--'));
+  const file = path.resolve(fileArg ?? path.join(ROOT, 'exhibit.html'));
+  const save = next => writeFile(PAGE, page.replace(LINE, () => `const P = ${JSON.stringify(next)};`));
+
+  const page = await readFile(PAGE, 'utf8');
+  const m = page.match(LINE);
+  if (!m) throw new Error('Could not find the `const P = {...};` line in index.html.');
+  const P = JSON.parse(m[1]);
+  const rooms = roomsOf(P);
+
+  if (cmd === 'check' || cmd === 'open') {
+    const phrase = await askPhrase('Phrase', 'EXHIBIT_PHRASE');
+    const hash = await sha256(phrase);
+    if (rooms.some(r => r.hash === hash)) throw new Error('That is a room phrase, not the real one.');
+    const pt = await decrypt(P, phrase);
+    if (pt === null) throw new Error('That phrase does not unlock index.html.');
+    if (cmd === 'check') {
+      const n = rooms.length;
+      return console.log(`OK: the phrase unlocks index.html (${pt.length} characters of exhibit). ` +
+        `${n || 'No'} back room${n === 1 ? ' is' : 's are'} sealed.`);
+    }
+    warnIfTracked(file);
+    await writeFile(file, pt);
+    return console.log(`Wrote ${path.relative(process.cwd(), file)}. Edit it, then run: node tools/seal.mjs seal`);
+  }
+
+  if (cmd === 'seal') {
+    const plaintext = await readFile(file, 'utf8');
+    warnIfTracked(file);
+    let phrase;
+    if (flags.has('--new-phrase')) {
+      phrase = await askPhrase('New phrase', 'EXHIBIT_PHRASE');
+      if (!process.env.EXHIBIT_PHRASE && normalize(await promptHidden('Again: ')) !== phrase) throw new Error('The phrases do not match.');
+    } else {
+      phrase = await askPhrase('Phrase', 'EXHIBIT_PHRASE');
+      if (await decrypt(P, phrase) === null) {
+        throw new Error('That phrase does not unlock the current index.html. Check it, or pass --new-phrase to change it.');
+      }
+    }
+    const hash = await sha256(phrase);
+    if (rooms.some(r => r.hash === hash)) throw new Error('That is a room phrase; the exhibit would never open.');
+
+    await save(withRooms({ ...P, ...(await sealBox(plaintext, phrase, P.iter)) }, rooms));
+    return console.log(`Sealed ${path.relative(process.cwd(), file)} into index.html. Review with git diff, then commit index.html only.`);
+  }
+
+  if (cmd === 'open-room' || cmd === 'seal-room' || cmd === 'remove-room') {
+    const adding = cmd === 'seal-room' && flags.has('--new');
+    const phrase = await askPhrase(adding ? 'New room phrase' : 'Room phrase', process.env.EXHIBIT_ROOM ? 'EXHIBIT_ROOM' : 'EXHIBIT_DECOY');
+    if (await decrypt(P, phrase) !== null) throw new Error('That is the real phrase; it has to open the exhibit, not a room.');
+    const hash = await sha256(phrase), at = rooms.findIndex(r => r.hash === hash);
+    if (at < 0 && !adding) {
+      throw new Error(`No room opens with that phrase (${rooms.length} sealed).` +
+        (cmd === 'seal-room' ? ' To add a room under it, pass --new.' : ''));
+    }
+    const file = path.resolve(fileArg ?? path.join(ROOT, 'rooms', `${phrase.toLowerCase()}.html`));
+    const shown = path.relative(process.cwd(), file);
+
+    if (cmd === 'remove-room') {
+      await save(withRooms(P, rooms.filter((_, i) => i !== at)));
+      return console.log(`Removed that room; ${rooms.length - 1} left. Review with git diff, then commit index.html only.`);
+    }
+
+    if (cmd === 'open-room') {
+      const pt = await decrypt({ ...rooms[at], iter: P.iter }, phrase);
+      if (pt === null) throw new Error('The room does not open with that phrase.');
+      warnIfTracked(file);
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, pt);
+      return console.log(`Wrote ${shown}. Edit it, then run: node tools/seal.mjs seal-room`);
+    }
+
+    const plaintext = await readFile(file, 'utf8').catch(() => {
+      throw new Error(`No ${shown} to seal. Start from one of the examples in tools/rooms/, e.g.\n` +
+        `  mkdir -p rooms && cp tools/rooms/storage.example.html ${shown}`);
+    });
+    warnIfTracked(file);
+    const room = { hash, ...(await sealBox(plaintext, phrase, P.iter)) };
+    const next = at < 0 ? [...rooms, room] : rooms.map((r, i) => i === at ? room : r);
+    await save(withRooms(P, next));
+    return console.log(`Sealed ${shown} as ${at < 0 ? 'a new' : 'the'} back room (${next.length} in all). ` +
+      'Review with git diff, then commit index.html only.');
+  }
+
+  console.log(`Usage:
+  node tools/seal.mjs open  [file]       decrypt index.html into file (default exhibit.html)
+  node tools/seal.mjs seal  [file]       encrypt file back into index.html
+  node tools/seal.mjs check              confirm a phrase unlocks index.html
+  node tools/seal.mjs open-room [file]   decrypt a back room into file (default rooms/<phrase>.html)
+  node tools/seal.mjs seal-room [file]   encrypt file as the back room for a room phrase
+  node tools/seal.mjs remove-room        take a back room out of index.html
+Options: --new-phrase (seal: use a different phrase), --new (seal-room: add a room under a new phrase)
+Env:     EXHIBIT_PHRASE, EXHIBIT_ROOM (skip the prompts; EXHIBIT_DECOY still works for EXHIBIT_ROOM)`);
+}
+
+main().catch(err => { console.error(err.message); process.exit(1); });

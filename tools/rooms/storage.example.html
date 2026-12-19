@@ -1,0 +1,49 @@
+<!--
+  Starter content for a back room: collections storage.
+  Copy it to rooms/<phrase>.html (git-ignored), where <phrase> is the room's phrase in
+  lowercase letters, make the crates your team's own, then run:
+  EXHIBIT_ROOM=<phrase> node tools/seal.mjs seal-room --new
+  (Leave out --new once the room exists.) The "Back to the lobby" button is part of the
+  page; you don't need to add one.
+
+  The header names the room for the page:
+    data-signal  the title on the transmission screen
+    data-status  the line under it once the signal locks
+    data-reply   what the lobby says when someone comes back from the room
+    data-theme   the room's look: leave it out for storage, or "archive" or "workshop"
+-->
+<header class="st-head" data-signal="Collections Storage" data-status="Rerouting to storage"
+  data-reply="Those pieces are still in storage. Ask your Director what’s on view.">
+  <p class="eyebrow">Off view · Collections storage</p>
+  <h1>The Storage Room</h1>
+  <p class="lede">You found the back room. Nothing here is on display, and most of it never will be. The exhibit itself needs every piece of the phrase.</p>
+</header>
+
+<section class="crates" aria-label="Items in storage">
+  <article class="crate">
+    <p class="bin">Shelf A · Box 3</p>
+    <h2>One (1) stapler</h2>
+    <p>Provenance disputed. Claimed by three departments at once.</p>
+    <span class="stamp">Under review</span>
+  </article>
+  <article class="crate">
+    <p class="bin">Shelf B · Box 11</p>
+    <h2>Holiday decorations, 2019–present</h2>
+    <p>Tangled. Do not attempt.</p>
+    <span class="stamp">Hazard</span>
+  </article>
+  <article class="crate">
+    <p class="bin">Shelf C · Box 7</p>
+    <h2>The good scissors</h2>
+    <p>Last seen in the workroom. Reward offered.</p>
+    <span class="stamp">Missing</span>
+  </article>
+  <article class="crate">
+    <p class="bin">Shelf D · Box 1</p>
+    <h2>Exhibit sign, first draft</h2>
+    <p>Contains one typo, found by a visitor on opening day. Kept for training purposes.</p>
+    <span class="stamp">Deaccessioned</span>
+  </article>
+</section>
+
+<p class="st-foot">Thanks for poking around. Now go find the rest of your team.</p>

@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Great Exhibit</title>
 <meta name="robots" content="noindex">
+<meta name="description" content="Opening Christmas 2026. Admission by passphrase.">
+<meta property="og:title" content="The Great Exhibit">
+<meta property="og:description" content="Opening Christmas 2026. Admission by passphrase.">
+<meta name="theme-color" content="#0B1424">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap">
@@ -30,15 +34,67 @@
       radial-gradient(1.5px 1.5px at 6% 62%, #fff6 50%, transparent 51%),
       radial-gradient(1px 1px at 92% 88%, #fff5 50%, transparent 51%),
       radial-gradient(ellipse at 50% 120%, var(--night-2), var(--night) 60%);
-  }
+  ;isolation:isolate}
   .orbit{position:relative;width:220px;height:120px}
+  /* While a phrase is checked the rest of the lock screen drops away and the orbit zooms in
+     to fill the screen (its transform is set in script). On a miss it all comes back. */
+  .lock > *{transition:opacity .45s ease .35s, transform .55s cubic-bezier(.3,.7,.3,1) .35s}
+  .lock.zoomed > :not(.orbit, .flyby, .morse){opacity:0;transform:translateY(36px);pointer-events:none;transition-delay:0s}
+  .lock .orbit{transition:transform .8s cubic-bezier(.65,0,.35,1)}
+  /* Christmas flybys drift across behind everything else on the lock screen */
+  .flyby{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  .flyer{position:absolute;left:0;top:0;filter:drop-shadow(0 6px 10px #0009);pointer-events:auto;cursor:pointer}
+  .flyer > .body{width:100%;height:100%}
+  .spark{position:absolute;left:0;top:0;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#FFF6D8;box-shadow:0 0 6px 1px #E8C66A}
+  /* What's been caught so far, in the corner once there's something to count */
+  .tally{position:absolute;right:18px;bottom:14px;margin:0;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#9C978B;transition:color .4s}
+  .tally.flash, .tally.full{color:var(--gold)}
+  .flyer.glow{filter:drop-shadow(0 0 8px var(--glow))}
+  .flyer .led{animation:led 1.2s ease-in-out infinite alternate}
+  @keyframes led{from{opacity:.5}to{opacity:1}}
+  .tinsel-sky{position:absolute;inset:0;width:100%;height:100%}
+  .flyer svg{display:block;width:100%;height:100%}
+  .lock.zoomed .orbit{transition-delay:.12s}
+  /* NEM's dish, in the logo's colours, centred on the earth */
+  .dish{position:absolute;left:4px;top:8.8px;width:26px;height:16.4px;overflow:visible}
+  .dish .d-ink{fill:#494D50}
+  .dish .d-accent{fill:#AD1349}
+  /* The link: while a phrase is sent, a faint beam runs from the dish's feed horn to the
+     satellite and signal packets travel along it.
+     It sits above the earth, since the dish is on the earth's face. */
+  .link{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .link line{stroke:#F7F4EC;stroke-width:1;stroke-dasharray:2 5;opacity:0;transition:opacity .35s;animation:flow .45s linear infinite}
+  .orbit.linking .link line{opacity:.4}
+  @keyframes flow{to{stroke-dashoffset:-14}}
+  @media (prefers-reduced-motion: reduce){ .link line{animation:none} }
   .orbit-path{position:absolute;inset:0;border:1px dashed #ffffff2e;border-radius:50%}
-  .earth{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #3E6E8E, #1B3550 70%);box-shadow:0 0 18px #3E6E8E55}
+  .earth{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;--glow-x:3px;--glow-y:-3px;--glow:#4F94C860;background:linear-gradient(248deg, transparent 48%, #040A14e0 62%, #02060C 74%), radial-gradient(circle at 70% 30%, #6AA8D2, #2F6A96 45%, #18395A 85%);box-shadow:inset -1.5px 1.5px 2px #C4E6FF70, 3px -3px 14px #4F94C860}
+  .earth .globe{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
+  .earth.live{background:none;box-shadow:var(--glow-x) var(--glow-y) 14px var(--glow)}
   .sat{position:absolute;left:0;top:0;width:0;height:0;animation:orbit 14s linear infinite;offset-path:ellipse(110px 60px at 110px 60px)}
   .sat svg{position:absolute;left:-11px;top:-11px;width:22px;height:22px}
   @keyframes orbit{from{offset-distance:0%}to{offset-distance:100%}}
   @supports not (offset-path: ellipse(1px 1px at 0 0)){ .sat{transform:translate(206px,30px)} }
   @media (prefers-reduced-motion: reduce){ .sat{animation:none;offset-distance:12%} }
+  /* The satellite's beacon is dark until a phrase is sent. Then it flashes the phrase in
+     white Morse code (script keys it on and off), sending a ripple with each letter, and
+     shows the answer for 2 s: red for a wrong phrase, soft green for the right one, soft
+     amber for a room phrase. */
+  .beacon{position:absolute;left:-2.5px;top:-2.5px;width:5px;height:5px;border-radius:50%;background:var(--light);box-shadow:0 0 4px 1px var(--light), 0 0 12px 3px var(--glow);opacity:0;--light:#FFFFFF;--glow:#FFFFFF80}
+  .sat.sending.key .beacon{opacity:1}
+  .sat.miss .beacon{--light:#FF6259;--glow:#FF3B30A0;opacity:1}
+  .sat.ok .beacon, .sat.partial .beacon{animation:soft .66s ease-in-out infinite}
+  .sat.ok .beacon{--light:#8FE3A8;--glow:#4CC27AA0}
+  .sat.partial .beacon{--light:#F2C46B;--glow:#E0A93BA0}
+  @keyframes soft{0%,100%{opacity:.2;transform:scale(.85)}50%{opacity:1;transform:scale(1.3)}}
+  /* What the beacon is sending, as dots and dashes, under the zoomed-in view */
+  .morse{position:absolute;left:0;right:0;bottom:7vh;margin:0 auto;max-width:90vw;font-family:var(--mono);font-size:18px;letter-spacing:.14em;word-spacing:.3em;line-height:1.6;color:var(--cream);opacity:0;pointer-events:none}
+  .lock.zoomed > .morse.on{opacity:.8;transition-delay:0s}
+  .ripple{position:absolute;left:0;top:0;width:6px;height:6px;border:1.5px solid;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+  @media (prefers-reduced-motion: reduce){
+    .sat .beacon{animation:none !important;transform:none !important}
+    .sat.sending .beacon, .sat.ok .beacon, .sat.partial .beacon{opacity:1}
+  }
 
   .lock .eyebrow{color:#C9C2B0}
   .lock h1{font-family:var(--serif);font-weight:400;font-size:clamp(40px,8vw,68px);line-height:1.05;margin:0}
@@ -46,7 +102,7 @@
   .gate{display:flex;flex-direction:column;gap:12px;width:100%;max-width:420px}
   .gate label{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#C9C2B0}
   .gate-row{display:flex;gap:8px}
-  .gate input{flex:1;min-width:0;height:52px;padding:0 16px;border-radius:6px;border:1px solid #ffffff40;background:#ffffff0d;color:var(--cream);font-family:var(--mono);font-size:18px;letter-spacing:.12em;text-transform:uppercase}
+  .gate input{flex:1;min-width:0;height:52px;padding:0 16px;border-radius:6px;border:1px solid #ffffff40;background:#17202F;color:var(--cream);font-family:var(--mono);font-size:18px;letter-spacing:.12em;text-transform:uppercase}
   .gate input:focus{outline:2px solid var(--gold);outline-offset:2px;border-color:transparent}
   .gate button{height:52px;padding:0 22px;border:0;border-radius:6px;background:var(--cream);color:var(--night);font-family:var(--sans);font-weight:600;font-size:16px;cursor:pointer}
   .gate button:hover{background:#fff}
@@ -58,12 +114,17 @@
   .eyebrow.light{color:#C9C2B0}
 
   /* ---------- Exhibit ---------- */
-  #exhibit{display:none;background:var(--cream);min-height:100vh}
+  [hidden]{display:none !important}
+  #exhibit{background:var(--cream);min-height:100vh}
   body.open{background:var(--cream)}
-  body.open .lock{display:none}
-  body.open #exhibit{display:block;animation:fade .9s ease both}
+  body.open #exhibit, body.room #storage{animation:fade .9s ease both}
+  [tabindex="-1"]:focus{outline:none}
   @keyframes fade{from{opacity:0}to{opacity:1}}
-  @media (prefers-reduced-motion: reduce){ body.open #exhibit{animation:none} }
+  @media (prefers-reduced-motion: reduce){ body.open #exhibit, body.room #storage{animation:none} }
+
+  .label-print{align-self:flex-end;margin-top:auto;padding:14px 0 0;border:0;background:none;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);cursor:pointer}
+  .label-print:hover, .label-print:focus-visible{color:var(--green)}
+  #print-slot{display:none}
 
   .ex-head{max-width:880px;margin:0 auto;padding:88px 24px 40px;text-align:center}
   .ex-head h1{font-family:var(--serif);font-weight:400;font-size:clamp(44px,9vw,84px);line-height:1.02;margin:14px 0 22px}
@@ -91,17 +152,113 @@
   .note-body p{margin:0 0 18px}
   .sig{margin-top:30px !important}
   .sig span{font-family:var(--sans);font-size:14px;color:var(--muted)}
+  /* The little tree at the bottom of the exhibit. Multiply lets its white paper take on the
+     page's cream, so it sits on the page rather than in a box. */
+  .ex-tree{margin:0 auto;padding:8px 24px 56px;max-width:420px;text-align:center}
+  .ex-tree img{display:block;width:100%;height:auto;filter:brightness(1.03);mix-blend-mode:multiply}  /* the lift turns faint compression blotches pure white */
   .ex-foot{border-top:1px solid var(--rule);padding:28px 24px 48px;text-align:center;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
   .ex-foot p{margin:0}
+
+  /* ---------- Transmission (the reveal) ---------- */
+  .tx{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px;background:#04070D;color:var(--cream);cursor:pointer;overflow:hidden;animation:tx-in .3s ease-out both}
+  .tx canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:.5;transition:opacity .6s ease}
+  .tx::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0000004d 2px 3px)}
+  .tx::after{content:'';position:absolute;left:0;right:0;top:0;height:30vh;z-index:1;pointer-events:none;background:linear-gradient(#fff0,#ffffff12,#fff0);animation:tx-roll 1.4s linear infinite}
+  .tx-card{position:relative;z-index:2;min-width:min(420px,100%);padding:26px 34px 24px;text-align:center;border:1px solid #ffffff3a;background:#04070Dd9;animation:tx-jitter .18s steps(2) infinite}
+  .tx-card .eyebrow{color:#C9C2B0}
+  .tx-title{margin:12px 0 10px;font-family:var(--serif);font-weight:400;font-size:clamp(30px,6vw,46px);line-height:1.05}
+  .tx-status{margin:0;font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+  .tx-status::after{content:'';animation:tx-dots 1s steps(4) infinite}
+  .tx.locked canvas{opacity:.14}
+  .tx.locked .tx-card{animation:none}
+  .tx.locked .tx-status::after{content:' \25CF';animation:none;color:#7FB685}
+  .tx.off{animation:tx-off .5s cubic-bezier(.6,0,.9,.4) forwards}
+  @keyframes tx-in{from{opacity:0}to{opacity:1}}
+  @keyframes tx-roll{from{transform:translateY(-30vh)}to{transform:translateY(100vh)}}
+  @keyframes tx-jitter{50%{transform:translate(1px,-1px)}}
+  @keyframes tx-dots{0%{content:''}25%{content:' .'}50%{content:' . .'}75%{content:' . . .'}}
+  @keyframes tx-off{0%{transform:none;filter:none}55%{transform:scale(1,.004);filter:brightness(4)}100%{transform:scale(0,.004);filter:brightness(4);opacity:0}}
+
+  /* ---------- Back rooms: storage by default, or a themed room ---------- */
+  #storage{min-height:100vh;color:#EDE6D6;background:radial-gradient(ellipse 70% 50% at 50% 0, #4A3F33, transparent 70%), #221E1A}
+  body.room{background:#221E1A}
+  .storage .eyebrow{color:#BFB49E}
+  .st-head{max-width:760px;margin:0 auto;padding:88px 24px 36px;text-align:center}
+  .st-head h1{font-family:var(--serif);font-weight:400;font-size:clamp(40px,8vw,72px);line-height:1.05;margin:14px 0 20px}
+  .storage .lede{color:#D9CFBA}
+  .crates{max-width:1040px;margin:0 auto;padding:24px 24px 56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:28px}
+  .crate{position:relative;padding:24px 22px 20px;color:var(--ink);background:#C8A87A;border:1px solid #8C6E45;box-shadow:0 14px 24px -16px #000c;transform:rotate(-.5deg)}
+  .crate:nth-child(even){transform:rotate(.6deg)}
+  .crate:nth-child(3n){transform:rotate(-.2deg)}
+  .bin{margin:0 0 8px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5B4527}
+  .crate h2{margin:0 0 8px;font-family:var(--serif);font-weight:400;font-size:22px;line-height:1.2}
+  .crate p{margin:0;font-size:15px;line-height:1.5}
+  .stamp{display:inline-block;margin-top:14px;padding:3px 10px;border:2px solid var(--red);border-radius:3px;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--red);transform:rotate(-5deg);opacity:.85}
+  .st-foot{max-width:620px;margin:0 auto;padding:0 24px;text-align:center;font-family:var(--serif);font-style:italic;font-size:18px;line-height:1.6;color:#D9CFBA}
+  /* The archive: index cards under a reading-room lamp */
+  #storage[data-theme="archive"]{color:#E6EAE6;background:radial-gradient(ellipse 70% 50% at 50% 0, #3D4D4C, transparent 70%), #1B2224}
+  body.room.archive{background:#1B2224}
+  #storage[data-theme="archive"] .eyebrow{color:#A9B8B3}
+  #storage[data-theme="archive"] .lede, #storage[data-theme="archive"] .st-foot{color:#C9D3CF}
+  #storage[data-theme="archive"] .crate{background:#FBF8EE repeating-linear-gradient(#0000 0 25px, #9DB4D255 25px 26px) 0 34px;border:1px solid #D8D2C0;border-top:3px solid #B8433A;border-radius:2px}
+  #storage[data-theme="archive"] .bin{color:#8A3A34}
+  #storage[data-theme="archive"] .stamp{border-color:#2F4F7F;color:#2F4F7F}
+  /* The workshop: parts drawers on a pegboard */
+  #storage[data-theme="workshop"]{color:#ECEAE4;background:radial-gradient(circle, #0007 2px, transparent 2.6px) 0 0/24px 24px, radial-gradient(ellipse 70% 50% at 50% 0, #4A4F55, transparent 70%), #25292D}
+  body.room.workshop{background:#25292D}
+  #storage[data-theme="workshop"] .eyebrow{color:#B9BCC0}
+  #storage[data-theme="workshop"] .lede, #storage[data-theme="workshop"] .st-foot{color:#D5D6D2}
+  #storage[data-theme="workshop"] .crate{background:linear-gradient(#F2C14E 0 34px, #D9DDE1 34px);border:1px solid #8E959C;border-radius:4px}
+  #storage[data-theme="workshop"] .bin{color:#4A3A12}
+  #storage[data-theme="workshop"] .stamp{border-color:#D2551F;color:#C2481A}
+  .st-exit{margin:0;padding:36px 24px 88px;text-align:center}
+  .st-exit button{height:48px;padding:0 22px;border:1px solid #EDE6D6aa;border-radius:6px;background:none;color:#EDE6D6;font-family:var(--sans);font-weight:600;font-size:15px;cursor:pointer}
+  .st-exit button:hover{background:#ffffff14}
+
+  /* ---------- Print ---------- */
+  @media print{
+    @page{margin:14mm}
+    body, body.open, body.room{background:#fff}
+    .lock, .tx, .label-print, .st-exit{display:none !important}
+    #exhibit, #storage{background:#fff;color:var(--ink);animation:none !important}
+    .ex-head, .st-head{padding:0 0 8mm}
+    .ex-head h1, .st-head h1{font-size:40pt;margin:4mm 0}
+    .lede, .storage .lede, .st-foot{font-size:13pt;color:#3A3832}
+    .storage .eyebrow{color:var(--muted)}
+    .labels, .crates{display:grid;grid-template-columns:1fr 1fr;gap:6mm;max-width:none;padding:0 0 8mm}
+    .label, .crate{box-shadow:none;break-inside:avoid}
+    .crate{transform:none !important;background:#fff !important;border-color:var(--rule) !important}
+    #storage[data-theme]{background:#fff;color:var(--ink)}
+    #storage[data-theme] .eyebrow{color:var(--muted)}
+    #storage[data-theme] .lede, #storage[data-theme] .st-foot{color:#3A3832}
+    .telstar{background:none;color:var(--ink);padding:8mm 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);break-inside:avoid}
+    .telstar p{color:#3A3832}
+    .telstar .kicker{color:var(--ink)}
+    .telstar .eyebrow, .telstar .eyebrow.light{color:var(--muted)}
+    .note{padding:8mm 0 0}
+    .note-body p{orphans:3;widows:3}
+    .ex-tree{max-width:60mm;padding:4mm 0;break-inside:avoid}
+    .ex-foot{padding:6mm 0 0}
+    /* "Print this label": only the chosen label, as a card */
+    body.print-one > :not(#print-slot){display:none !important}
+    body.print-one #print-slot{display:block}
+    #print-slot .label{width:120mm;margin:10mm auto 0;padding:10mm 9mm 9mm}
+  }
 </style>
 </head>
 <body>
 <main class="lock" id="lock">
+  <div class="flyby" aria-hidden="true"><canvas class="tinsel-sky"></canvas></div>
   <div class="orbit" aria-hidden="true">
     <div class="orbit-path"></div>
-    <div class="earth"></div>
+    <div class="earth">
+      <canvas class="globe"></canvas>
+      <svg class="dish" viewBox="38 30 484 306"><path class="d-ink" d="M42 297Q270 226 403 38Q282 244 42 297Z"/><path class="d-accent" d="M64 301Q292 246 406 60Q300 258 64 301Z"/><path class="d-ink" d="M62 303Q300 262 408 80C345 190 350 300 500 322L205 313Q238 306 238 296Q236 287 200 289Q130 293 62 303Z"/><path class="d-accent d-feed" d="M209 131L249 167L236 179Z"/><path class="d-accent" d="M45 331Q280 316 515 326Q280 323 45 331Z"/></svg>
+    </div>
+    <svg class="link"><line/></svg>
     <div class="sat">
       <svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" fill="#C9C7C0" stroke="#F7F4EC" stroke-width="1"/><path d="M2 11h18M11 2v18M4.6 4.6l12.8 12.8M17.4 4.6L4.6 17.4" stroke="#7E7B73" stroke-width=".8"/><rect x="2" y="9.6" width="18" height="2.8" fill="#2E4A6B"/></svg>
+      <span class="beacon"></span>
     </div>
   </div>
   <div>
@@ -113,56 +270,759 @@
     <label for="pass">Enter the phrase</label>
     <div class="gate-row">
       <input id="pass" name="pass" type="text" spellcheck="false" autocapitalize="characters" required>
-      <button type="submit" id="go">Enter</button>
+      <button type="submit" id="go" disabled>Enter</button>
     </div>
     <p class="msg" id="msg" role="status" aria-live="polite"></p>
   </form>
   <p class="lock-foot">This exhibit requires three keys</p>
+  <p class="morse" id="morse" aria-hidden="true"></p>
+  <p class="tally" id="tally" aria-hidden="true" hidden></p>
 </main>
 
-<div id="exhibit"></div>
+<main id="exhibit" hidden></main>
+
+<main id="storage" class="storage" hidden>
+  <div id="storage-body"></div>
+  <p class="st-exit"><button type="button" id="leave">Back to the lobby</button></p>
+</main>
+
+<div class="tx" id="tx" hidden aria-hidden="true">
+  <canvas width="160" height="90"></canvas>
+  <div class="tx-card">
+    <p class="eyebrow">Incoming transmission</p>
+    <p class="tx-title" id="tx-title"></p>
+    <p class="tx-status" id="tx-status"></p>
+  </div>
+</div>
+
+<div id="print-slot" aria-hidden="true"></div>
 
 <script>
-const P = {"salt":"2NJalwm+kKgg26oxLVYkxw==","iv":"qHNjMqUUIObS0fmo","ct":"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","iter":250000,"decoy":"b2f6362fc512ff397f9161c32a394c6f17cc3c40c0c6fc46b2353b1d00d420ec"};
+const P = {"salt":"KK4m8vDgAj0b8oOj3w7f2Q==","iv":"lxjBY+17XfX4sqMk","ct":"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","iter":250000,"rooms":[{"hash":"b2f6362fc512ff397f9161c32a394c6f17cc3c40c0c6fc46b2353b1d00d420ec","salt":"ItYVAECfQ0cQxL28z+Z4Qg==","iv":"Pr7Hqq49ZlbOkzys","ct":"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"},{"hash":"b22a9799327ae5c2ede95de1e1943426c145a79ec6f6735b3465b5e0127715cc","salt":"lJhstC8Jjc2Ik/SnTfW7Aw==","iv":"B37awQFb8B6glHfg","ct":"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"},{"hash":"e7fec7a8facf5315f7bc3686a657b5b8ddc1f3e8601939e59549d193713912c7","salt":"1L2SrsaRb9oe2uOEQs7/yQ==","iv":"0g8C7C+kZdmHTQSg","ct":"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"}]};
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
 const enc = new TextEncoder();
-const msg = document.getElementById('msg');
-const go = document.getElementById('go');
+const $ = id => document.getElementById(id);
+const msg = $('msg'), go = $('go'), pass = $('pass');
+const lock = $('lock'), exhibit = $('exhibit'), storage = $('storage');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const replies = [
   "The exhibit is still being installed. Check the catalog again.",
   "Not quite. Has everyone brought their piece?",
   "Close the case and try again. Letters only, the way Enigma reads."
 ];
-let misses = 0;
+const decoyReply = "Those pieces are still in storage. Ask your Director what’s on view.";
+let misses = 0, leaveReply = decoyReply;
+// The back rooms: near-miss phrases that each open a bonus room instead of the exhibit.
+// The page keeps a hash of each room's phrase to recognize it, and the room itself sealed
+// under that phrase.
+const ROOMS = P.rooms || [];
 
-document.getElementById('gate').addEventListener('submit', async e => {
-  e.preventDefault();
-  const phrase = document.getElementById('pass').value.toUpperCase().replace(/[^A-Z]/g, '');
-  if (!phrase) return;
-  go.disabled = true; msg.textContent = '';
-  try {
-    const h = hex(await crypto.subtle.digest('SHA-256', enc.encode(phrase)));
-    if (h === P.decoy) {
-      msg.textContent = "Those pieces are still in storage. Ask your Director what’s on view.";
-      return;
+// Decrypt one sealed box ({salt, iv, ct}) with the phrase. Throws if the phrase is wrong.
+async function unseal(phrase, box) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(phrase), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    {name:'PBKDF2', salt:b64(box.salt), iterations:P.iter, hash:'SHA-256'},
+    base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(box.iv)}, key, b64(box.ct)));
+}
+
+// Show one of the three rooms: the lock screen, the exhibit, or a back room.
+function show(room, title) {
+  for (const el of [lock, exhibit, storage]) el.hidden = el !== room;
+  document.body.classList.toggle('open', room === exhibit);
+  document.body.classList.toggle('room', room === storage);
+  for (const theme of ['archive', 'workshop']) document.body.classList.toggle(theme, room === storage && storage.dataset.theme === theme);
+  document.title = title;
+  window.scrollTo(0, 0);
+  if (room === lock) return zoomOut();
+  const heading = room.querySelector('h1') || room;
+  heading.tabIndex = -1;
+  heading.focus({preventScroll: true});
+}
+
+// The satellite's beacon: light('sending'), 'miss', 'ok' or 'partial'; light('') is dark.
+const sat = lock.querySelector('.sat');
+const lightColors = {sending: '#FFFFFF', miss: '#FF6259', ok: '#8FE3A8', partial: '#F2C46B'};
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function light(state) {
+  sat.classList.remove('sending', 'key', 'miss', 'ok', 'partial');
+  if (!state) return;
+  void sat.offsetWidth;  // restart the blink if the same state comes twice in a row
+  sat.classList.add(state);
+}
+
+// A comms ring: grows out from a point and fades. On the satellite it travels with it.
+function ring(parent, at, state, size) {
+  if (reducedMotion.matches) return;
+  const color = lightColors[state];
+  const el = document.createElement('span');
+  el.className = 'ripple';
+  if (at) { el.style.left = `${at[0]}px`; el.style.top = `${at[1]}px`; }
+  el.style.borderColor = color;
+  el.style.boxShadow = `0 0 8px ${color}55`;
+  parent.append(el);
+  el.animate([
+    {width: '6px', height: '6px', opacity: .9, borderWidth: '1.5px'},
+    {width: `${size}px`, height: `${size}px`, opacity: 0, borderWidth: '.5px'}
+  ], {duration: 1500, easing: 'cubic-bezier(.2,.6,.35,1)'}).finished.then(() => el.remove());
+}
+const ripple = state => ring(sat, null, state, 120);
+
+// The ground station: NEM's dish on the earth talks to the satellite. Packets go up the
+// beam in white; the satellite's answer comes back down in its colour.
+const orbitBox = lock.querySelector('.orbit'), dish = lock.querySelector('.dish');
+const linkSvg = lock.querySelector('.link'), beam = linkSvg.querySelector('line');
+let packets = [], looping = false, linkRun = 0, fadeUntil = 0;
+// Where an element's centre is, in the orbit's own (unzoomed) coordinates.
+function spot(el) {
+  const r = el.getBoundingClientRect(), o = orbitBox.getBoundingClientRect();
+  const k = o.width / orbitBox.offsetWidth;  // the current zoom
+  return [(r.left + r.width / 2 - o.left) / k, (r.top + r.height / 2 - o.top) / k];
+}
+
+// The zoom: the orbit moves to the middle of the screen and grows to fill most of it,
+// while the title, form and footer drop away. zoomOut() puts everything back.
+function zoomIn() {
+  if (reducedMotion.matches) return;
+  const l = lock.getBoundingClientRect();  // measured from layout, so a zoom still settling doesn't skew it
+  const w = orbitBox.offsetWidth, h = orbitBox.offsetHeight;
+  const cx = l.left + orbitBox.offsetLeft + w / 2, cy = l.top + orbitBox.offsetTop + h / 2;
+  const scale = Math.min(innerWidth * .8 / w, innerHeight * .6 / h, 3.5);
+  lock.classList.add('zoomed');
+  orbitBox.style.transform = `translate(${innerWidth / 2 - cx}px, ${innerHeight / 2 - cy}px) scale(${scale})`;
+}
+function zoomOut() {
+  lock.classList.remove('zoomed');
+  morseOut.classList.remove('on');
+  orbitBox.style.transform = '';
+}
+const feedSpot = () => spot(dish.querySelector('.d-feed'));
+const satSpot = () => spot(sat.querySelector('.beacon'));
+
+// One frame: the beam follows the satellite, and packets move along it.
+function frame(now) {
+  const a = feedSpot(), b = satSpot();
+  beam.setAttribute('x1', a[0]); beam.setAttribute('y1', a[1]);
+  beam.setAttribute('x2', b[0]); beam.setAttribute('y2', b[1]);
+  packets = packets.filter(p => {
+    const t = Math.min(1, Math.max(0, (now - p.start) / p.duration));
+    const [from, to] = p.up ? [a, b] : [b, a];
+    p.dot.setAttribute('cx', from[0] + (to[0] - from[0]) * t);
+    p.dot.setAttribute('cy', from[1] + (to[1] - from[1]) * t);
+    if (t < 1) return true;
+    p.dot.remove();
+    p.arrive();
+    return false;
+  });
+  if (orbitBox.classList.contains('linking') || packets.length || now < fadeUntil) requestAnimationFrame(frame);
+  else looping = false;
+}
+function loop() {
+  if (!looping) { looping = true; requestAnimationFrame(frame); }
+}
+
+// A packet up to the satellite or down to the dish; arrive() runs when it lands.
+function packet(up, state, arrive) {
+  if (reducedMotion.matches) return arrive();
+  const color = lightColors[state];
+  const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  dot.setAttribute('r', '1.8');
+  dot.setAttribute('fill', color);
+  dot.style.filter = `drop-shadow(0 0 3px ${color})`;
+  linkSvg.append(dot);
+  packets.push({up, dot, arrive, start: performance.now(), duration: 300});
+  loop();
+}
+
+// Morse code. In units of time: a dot is on for 1 and a dash for 3, with 1 off between
+// them, 3 between letters and 7 between words.
+const MORSE = {A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..',
+  J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...',
+  T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..'};
+function morse(text) {
+  const letters = [];  // {at, word, keys: [[on, length, symbol]]}, times in units
+  let u = 0;
+  text.toUpperCase().split(/[^A-Z]+/).filter(Boolean).forEach((w, wi) => {
+    if (wi) u += 4;
+    [...w].forEach((ch, ci) => {
+      const letter = {at: u, word: wi > 0 && ci === 0, keys: []};
+      for (const sym of MORSE[ch]) {
+        const len = sym === '.' ? 1 : 3;
+        letter.keys.push([u, len, sym === '.' ? '\u00B7' : '\u2212']);
+        u += len + 1;
+      }
+      u += 2;
+      letters.push(letter);
+    });
+  });
+  return {letters, units: Math.max(1, u - 3)};
+}
+
+// Sending a phrase: the dish sends a packet up the beam for each letter, and as each one
+// lands the satellite's beacon flashes that letter in Morse and sends out a ring. A typical
+// phrase takes about 2.5 s; a long one goes faster, up to a limit.
+const morseOut = $('morse');
+async function send(text) {
+  linkRun++;
+  const {letters, units} = morse(text), unit = Math.min(90, Math.max(22, 2600 / units)), lead = 300;
+  orbitBox.classList.add('linking');
+  loop();
+  morseOut.textContent = '';
+  morseOut.classList.add('on');
+  light('sending');
+  const at = (ms, fn) => setTimeout(fn, ms);
+  letters.forEach((letter, i) => {
+    at(letter.at * unit, () => packet(true, 'sending', () => ripple('sending')));
+    letter.keys.forEach(([on, len, sym], k) => {
+      at(lead + on * unit, () => {
+        sat.classList.add('key');
+        morseOut.textContent += (k ? '' : letter.word ? ' / ' : i ? ' ' : '') + sym;
+      });
+      at(lead + (on + len) * unit, () => sat.classList.remove('key'));
+    });
+  });
+  await wait(lead + units * unit + 250);
+}
+
+// The satellite's answer: its beacon shows the colour and sends a ring, and a packet in
+// the same colour comes down to the dish, which rings when it lands. Then the link closes.
+function answer(state) {
+  const run = linkRun;
+  light(state);
+  ripple(state);
+  packet(false, state, () => {
+    ring(orbitBox, feedSpot(), state, 46);
+    if (run !== linkRun) return;
+    orbitBox.classList.remove('linking');
+    fadeUntil = performance.now() + 400;  // keep the beam on the satellite while it fades
+  });
+}
+
+// The Telstar transmission. The beacon shows its answer (soft green, or amber for a
+// back room) for 2 s; then static while the signal is acquired, a lock, and the picture tube
+// collapses to reveal the room underneath. A click or any key skips to the end.
+// Resolves once the room is showing.
+function transmit(title, acquiring, locked, color, reveal) {
+  return new Promise(resolve => {
+    const tx = $('tx');
+    const timers = [], at = (ms, fn) => timers.push(setTimeout(fn, ms));
+    let noiseOn = false, done = false;
+
+    // 1. The answer.
+    answer(color);
+
+    // 2. The beacon goes dark; static, then the signal locks.
+    at(2000, () => {
+      light('');
+      if (reducedMotion.matches) return finish();
+      const canvas = tx.querySelector('canvas'), ctx = canvas.getContext('2d');
+      const img = ctx.createImageData(canvas.width, canvas.height), px = new Uint32Array(img.data.buffer);
+      noiseOn = true;
+      (function noise() {
+        if (!noiseOn) return;
+        for (let i = 0; i < px.length; i++) px[i] = 0xff000000 | (Math.random() * 0x40 + 0xa0 | 0) * 0x010101 * (Math.random() < .5);
+        ctx.putImageData(img, 0, 0);
+        requestAnimationFrame(noise);
+      })();
+      $('tx-title').textContent = title;
+      $('tx-status').textContent = acquiring;
+      tx.className = 'tx';
+      tx.hidden = false;
+    });
+    at(3300, () => { tx.classList.add('locked'); $('tx-status').textContent = locked; });
+
+    // 3. The picture tube collapses onto the room.
+    function finish() {
+      if (done) return;
+      done = true;
+      timers.forEach(clearTimeout);
+      document.removeEventListener('click', finish);
+      document.removeEventListener('keydown', finish);
+      light('');
+      reveal();
+      if (tx.hidden) return resolve();
+      tx.classList.add('off');
+      setTimeout(() => { noiseOn = false; tx.hidden = true; resolve(); }, 520);
     }
-    const base = await crypto.subtle.importKey('raw', enc.encode(phrase), 'PBKDF2', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey(
-      {name:'PBKDF2', salt:b64(P.salt), iterations:P.iter, hash:'SHA-256'},
-      base, {name:'AES-GCM', length:256}, false, ['decrypt']);
-    const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(P.iv)}, key, b64(P.ct));
-    document.getElementById('exhibit').innerHTML = new TextDecoder().decode(pt);
-    document.body.classList.add('open');
-    document.title = 'The Great Exhibit · Now open';
-    window.scrollTo(0, 0);
-  } catch (err) {
-    msg.textContent = replies[misses++ % replies.length];
-  } finally {
-    go.disabled = false;
+    at(4300, finish);
+    document.addEventListener('click', finish);
+    document.addEventListener('keydown', finish);
+  });
+}
+
+// The earth as a geostationary satellite above your own longitude sees it right now: lit
+// where it's day, dark where it's night, with city lights on the night side. At local noon
+// it's full, at midnight it's dark, the evening side is on the left, and in December the
+// north pole is in shadow. Redrawn every minute.
+const earthEl = orbitBox.querySelector('.earth'), globe = earthEl.querySelector('.globe');
+// The sun's direction: x east (right), y north (up), z toward the viewer.
+function sunAt(d) {
+  const y = d.getFullYear();
+  const standard = Math.max(new Date(y, 0, 1).getTimezoneOffset(), new Date(y, 6, 1).getTimezoneOffset());
+  const hours = d.getHours() + d.getMinutes() / 60 - (standard - d.getTimezoneOffset()) / 60;  // solar-ish, without daylight saving
+  const H = (hours - 12) * Math.PI / 12;  // hour angle: positive in the afternoon, when the sun is west of us
+  const dayOfYear = (d - new Date(y, 0, 0)) / 864e5;
+  const dec = -23.44 * Math.PI / 180 * Math.cos(2 * Math.PI * (dayOfYear + 10) / 365);  // the sun's latitude
+  return [-Math.cos(dec) * Math.sin(H), Math.sin(dec), Math.cos(dec) * Math.cos(H)];
+}
+let cityLights = null;
+function makeCityLights(N) {  // clusters of lights in fixed places, the same on every visit
+  let seed = 1225;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const map = new Float32Array(N * N), px = Math.max(1, N / 128);
+  const dot = (x, y, v) => {
+    const i = Math.round((x + 1) / 2 * N), j = Math.round((1 - y) / 2 * N);
+    for (let dj = -px + 1; dj < px; dj++) for (let di = -px + 1; di < px; di++) {
+      const k = (j + dj) * N + i + di;
+      if (k >= 0 && k < map.length) map[k] += v;
+    }
+  };
+  for (let c = 0; c < 8; c++) {  // cities: a bright core with suburbs thinning out around it
+    const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * .8, cx = Math.cos(a) * r, cy = Math.sin(a) * r;
+    const spread = .03 + rand() * .06, n = 14 + rand() * 30 | 0;
+    for (let k = 0; k < n; k++) {
+      const g = Math.sqrt(-2 * Math.log(rand() + 1e-9)) * spread, t = rand() * Math.PI * 2;
+      dot(cx + Math.cos(t) * g, cy + Math.sin(t) * g * .7, (.3 + rand() * .7) * Math.exp(-g / spread / 2));
+    }
+  }
+  for (let k = 0; k < 14; k++) { const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * .9; dot(Math.cos(a) * r, Math.sin(a) * r, .1 + rand() * .3); }  // towns
+  return map;
+}
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function drawEarth(d = new Date()) {
+  const N = Math.min(256, Math.ceil(34 * 3.5 * (devicePixelRatio || 1)));  // sharp even when zoomed in
+  if (globe.width !== N) { globe.width = globe.height = N; cityLights = makeCityLights(N); }
+  const ctx = globe.getContext('2d'), img = ctx.createImageData(N, N), px = img.data;
+  const [sx, sy, sz] = sunAt(d);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = (i + .5) / N * 2 - 1, y = 1 - (j + .5) / N * 2, r = Math.hypot(x, y);
+    if (r > 1) continue;
+    const z = Math.sqrt(1 - r * r), l = x * sx + y * sy + z * sz;  // how squarely the sun hits here
+    const day = smooth(-.08, .14, l), sh = Math.max(0, l) ** .7;
+    // the day side: deep ocean blue brightening toward the sun, a glint, and haze at the limb
+    const glint = Math.max(0, l) ** 24 * .35, haze = (1 - z) ** 2.5 * day * .55;
+    let R = (24 + 82 * sh) * day + 2 * (1 - day), G = (57 + 111 * sh) * day + 6 * (1 - day), B = (90 + 120 * sh) * day + 12 * (1 - day);
+    R += 255 * glint + 120 * haze; G += 255 * glint + 190 * haze; B += 255 * glint + 230 * haze;
+    const dusk = Math.max(0, 1 - Math.abs(l + .02) / .08) * .3;  // a warm band along the terminator
+    R += 120 * dusk; G += 50 * dusk;
+    const lights = cityLights[j * N + i] * (1 - smooth(-.14, .03, l)) * (.4 + .6 * z);  // dimmer toward the limb
+    R += 255 * lights; G += 190 * lights; B += 100 * lights;
+    const k = (j * N + i) * 4;
+    px[k] = R; px[k + 1] = G; px[k + 2] = B;
+    px[k + 3] = 255 * Math.min(1, (1 - r) * N / 2 + .5);  // a smooth edge
+  }
+  ctx.putImageData(img, 0, 0);
+  // the glow around the earth leans toward the sun, and fades as less of the face is lit
+  earthEl.style.setProperty('--glow-x', `${(sx * 3).toFixed(1)}px`);
+  earthEl.style.setProperty('--glow-y', `${(-sy * 3).toFixed(1)}px`);
+  earthEl.style.setProperty('--glow', `rgba(79,148,200,${(.12 + .3 * (sz + 1) / 2).toFixed(2)})`);
+  earthEl.classList.add('live');
+}
+drawEarth();
+setInterval(() => { if (!lock.hidden && !document.hidden) drawEarth(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) drawEarth(); });
+
+// Christmas flybys: every 5 to 12 seconds something festive drifts across the lock screen,
+// behind everything else. Each gets a random depth: nearer ones are bigger, brighter and
+// faster. Every so often it's one of the pups instead. None for reduced motion.
+const C = {red: '#9B2C2C', red2: '#C0392B', green: '#1F4D3A', green2: '#2E6B4A', gold: '#C9A55A', gold2: '#E8C66A', cream: '#F7F4EC', fur: '#D99550', fur2: '#C27A36', muzzle: '#F6E2C4', ink: '#2B1A0E'};
+const pupFace = (x, y) => `
+  <path d="M${x-9} ${y-4}L${x-11} ${y-17}L${x-3} ${y-9}Z" fill="${C.fur2}"/><path d="M${x+9} ${y-4}L${x+11} ${y-17}L${x+3} ${y-9}Z" fill="${C.fur2}"/>
+  <path d="M${x-8.5} ${y-6}L${x-9.5} ${y-13}L${x-5} ${y-8.5}Z" fill="#E8A3A3"/><path d="M${x+8.5} ${y-6}L${x+9.5} ${y-13}L${x+5} ${y-8.5}Z" fill="#E8A3A3"/>
+  <ellipse cx="${x}" cy="${y}" rx="12" ry="11" fill="${C.fur}"/>
+  <ellipse cx="${x}" cy="${y+5}" rx="6.5" ry="4.5" fill="${C.muzzle}"/>
+  <ellipse cx="${x}" cy="${y+2.5}" rx="2.3" ry="1.7" fill="${C.ink}"/>
+  <circle cx="${x-5}" cy="${y-2}" r="1.8" fill="${C.ink}"/><circle cx="${x+5}" cy="${y-2}" r="1.8" fill="${C.ink}"/>
+  <path d="M${x-2} ${y+6}q2 2 4 0" stroke="${C.ink}" stroke-width="1" fill="none"/>`;
+// A vacuum tube: glass envelope, grey plate, glowing filament, bakelite base and pins.
+const tube = (w, h) => { const l = 32 - w / 2, r = 32 + w / 2, top = 58 - h; return `<svg viewBox="0 0 64 64">
+  <path d="M30 ${top - 4}h4v5h-4z" fill="#DCEBF7" opacity=".6"/>
+  <rect x="${l + 4}" y="${top + 10}" width="${w - 8}" height="${h - 22}" rx="1.5" fill="#6E747C"/>
+  <ellipse cx="32" cy="${top + 10 + (h - 22) / 2}" rx="${w / 4}" ry="${(h - 22) / 2}" fill="#FF7A1A" opacity=".45"/>
+  <rect x="30.5" y="${top + 12}" width="3" height="${h - 26}" rx="1.5" fill="#FFB35C"/>
+  <path d="M${l} 52V${top + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V52Z" fill="#CFE3F2" fill-opacity=".16" stroke="#DCEBF7" stroke-opacity=".85" stroke-width="1.5"/>
+  <path d="M${l + 2} ${top + w / 2}a${w / 2 - 2} ${w / 2 - 2} 0 0 1 ${w - 4} 0v2H${l + 2}Z" fill="#B8C0CA" opacity=".65"/>
+  <path d="M${l + 3} ${top + w / 2 + 4}v${h - w / 2 - 12}" stroke="#fff" stroke-opacity=".35" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="${l - 2}" y="51" width="${w + 4}" height="7" rx="2" fill="#2A2522"/>
+  <path d="M${32 - w / 4} 58v5M${32 - w / 12} 58v5M${32 + w / 12} 58v5M${32 + w / 4} 58v5" stroke="#C9C2B0" stroke-width="1.6"/></svg>`; };
+const THINGS = [
+  {name: 'Big vacuum tube', size: 56, spin: 1, glow: '#FF8A2A88', svg: tube(22, 44)},
+  {name: 'Small vacuum tube', size: 44, spin: 1, glow: '#FF8A2A88', svg: tube(14, 34)},
+  // A beetle-shaped learn-to-solder kit, like the workshop's WeevilEye: red LED eyes that
+  // glow, a photocell, resistor and transistor, and a coin cell on its back
+  {name: 'WeevilEye kit', size: 54, spin: 1, svg: `<svg viewBox="0 0 64 64"><g stroke="#C9CDD3" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M27 9q-3-6-9-6M37 9q3-6 9-6M18 30l-7-4-2-5M17 40l-8 1-3 4M19 49l-6 5-1 5M46 30l7-4 2-5M47 40l8 1 3 4M45 49l6 5 1 5"/></g><ellipse cx="32" cy="16" rx="11" ry="9" fill="#2E7D4F" stroke="#1F5A37" stroke-width="1.2"/><ellipse cx="32" cy="40" rx="16" ry="19" fill="#2E7D4F" stroke="#1F5A37" stroke-width="1.2"/><path d="M32 24v34M24 30h-3M40 30h3M26 52l-4 2M38 52l4 2" stroke="#D4AF5A" stroke-width="1"/><circle cx="32" cy="42" r="8.5" fill="#B8C0CA" stroke="#8D96A3" stroke-width="1.2"/><path d="M29.5 42h5M32 39.5v5" stroke="#6E747C" stroke-width="1.2"/><circle cx="32" cy="27" r="3.2" fill="#D98A3A"/><path d="M30.2 26l1.2 2 1.2-2 1.2 2" stroke="#7A3E12" stroke-width=".8" fill="none"/><rect x="18" y="33" width="8" height="3.4" rx="1.7" fill="#E3D2AE"/><path d="M20.5 33v3.4M22.5 33v3.4" stroke="#9B2C2C" stroke-width=".9"/><path d="M39 31.5h6v3.5h-6a1.75 1.75 0 0 1 0-3.5z" fill="#1C1B19"/><circle cx="26.5" cy="13" r="4.4" fill="#E0302A" class="led"/><circle cx="37.5" cy="13" r="4.4" fill="#E0302A" class="led"/><circle cx="25.3" cy="11.7" r="1.3" fill="#FFD0CC"/><circle cx="36.3" cy="11.7" r="1.3" fill="#FFD0CC"/><g fill="#D4AF5A"><circle cx="24" cy="21" r=".9"/><circle cx="40" cy="21" r=".9"/><circle cx="23" cy="48" r=".9"/><circle cx="41" cy="48" r=".9"/></g></svg>`},
+  {name: 'Red present', size: 46, spin: 1, svg: `<svg viewBox="0 0 64 64"><rect x="10" y="24" width="44" height="32" rx="3" fill="${C.red}"/><rect x="7" y="18" width="50" height="10" rx="2" fill="${C.red2}"/><rect x="28" y="18" width="8" height="38" fill="${C.gold}"/><path d="M32 18c-6-10-18-8-14-1 2 3 8 2 14 1zM32 18c6-10 18-8 14-1-2 3-8 2-14 1z" fill="${C.gold2}"/></svg>`},
+  {name: 'Green present', size: 46, spin: 1, svg: `<svg viewBox="0 0 64 64"><rect x="10" y="24" width="44" height="32" rx="3" fill="${C.green2}"/><rect x="7" y="18" width="50" height="10" rx="2" fill="${C.green}"/><rect x="28" y="18" width="8" height="38" fill="${C.cream}"/><path d="M32 18c-6-10-18-8-14-1 2 3 8 2 14 1zM32 18c6-10 18-8 14-1-2 3-8 2-14 1z" fill="${C.red2}"/></svg>`},
+  {name: 'Candy cane', size: 50, spin: 1, svg: `<svg viewBox="0 0 64 64"><path d="M38 58V22a10 10 0 0 0-20 0" fill="none" stroke="${C.cream}" stroke-width="7" stroke-linecap="round"/><path d="M38 58V22a10 10 0 0 0-20 0" fill="none" stroke="${C.red2}" stroke-width="7" stroke-dasharray="4.5 5"/></svg>`},
+  {name: 'Red bauble', size: 40, spin: 1, svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="13" r="3" fill="none" stroke="${C.gold}" stroke-width="1.5"/><rect x="27" y="15" width="10" height="7" rx="1.5" fill="${C.gold}"/><circle cx="32" cy="40" r="19" fill="${C.red2}"/><path d="M13.5 40h37" stroke="${C.gold2}" stroke-width="3"/><ellipse cx="24" cy="32" rx="4" ry="7" fill="#fff" opacity=".25" transform="rotate(35 24 32)"/></svg>`},
+  {name: 'Green bauble', size: 40, spin: 1, svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="13" r="3" fill="none" stroke="${C.gold}" stroke-width="1.5"/><rect x="27" y="15" width="10" height="7" rx="1.5" fill="${C.gold}"/><circle cx="32" cy="40" r="19" fill="${C.green2}"/><path d="M14 34h36M13.5 46h37" stroke="${C.cream}" stroke-width="2" stroke-dasharray="2 3"/><ellipse cx="24" cy="32" rx="4" ry="7" fill="#fff" opacity=".25" transform="rotate(35 24 32)"/></svg>`},
+  {name: 'Christmas tree', size: 56, spin: 0, svg: `<svg viewBox="0 0 64 64"><rect x="28" y="54" width="8" height="8" fill="#6B4A2B"/><path d="M32 10L46 28H40L50 42H42L54 56H10L22 42H14L24 28H18Z" fill="${C.green2}"/><circle cx="26" cy="36" r="2" fill="${C.red2}"/><circle cx="38" cy="47" r="2" fill="${C.gold2}"/><circle cx="35" cy="26" r="2" fill="${C.gold2}"/><circle cx="23" cy="50" r="2" fill="${C.red2}"/><path d="M32 2l2.4 4.9 5.4.8-3.9 3.8.9 5.3-4.8-2.5-4.8 2.5.9-5.3-3.9-3.8 5.4-.8Z" fill="${C.gold2}"/></svg>`},
+  {name: 'Star', size: 40, spin: 1, glow: '#E8C66A99', svg: `<svg viewBox="0 0 64 64"><path d="M32 6l7.6 15.4 17 2.5-12.3 12 2.9 16.9L32 44.8 16.8 52.8l2.9-16.9-12.3-12 17-2.5Z" fill="${C.gold2}"/></svg>`},
+  {name: 'Snowflake', size: 38, spin: 1, svg: `<svg viewBox="0 0 64 64"><g stroke="#EAF4FF" stroke-width="3" stroke-linecap="round" fill="none">${[0, 60, 120].map(a => `<path transform="rotate(${a} 32 32)" d="M32 8V56M32 17l-6-6M32 17l6-6M32 47l-6 6M32 47l6 6"/>`).join('')}</g></svg>`},
+  {name: 'Gingerbread person', size: 48, spin: 1, svg: `<svg viewBox="0 0 64 64"><path d="M32 6a8 8 0 0 1 6.5 12.7H46a5 5 0 0 1 0 10h-6v5l7 13a5 5 0 0 1-8.8 4.7L32 40l-6.2 11.4A5 5 0 0 1 17 46.7l7-13v-5h-6a5 5 0 0 1 0-10h7.5A8 8 0 0 1 32 6z" fill="#B5733A"/><circle cx="29" cy="12.5" r="1.4" fill="${C.ink}"/><circle cx="35" cy="12.5" r="1.4" fill="${C.ink}"/><path d="M29 16q3 2.5 6 0" stroke="${C.ink}" stroke-width="1.2" fill="none"/><circle cx="32" cy="26" r="1.7" fill="${C.cream}"/><circle cx="32" cy="32" r="1.7" fill="${C.cream}"/><path d="M14 21.5l2 3 2-3 2 3M44 21.5l2 3 2-3 2 3" stroke="${C.cream}" stroke-width="1.2" fill="none"/></svg>`},
+  {name: 'Stocking', size: 48, spin: 1, svg: `<svg viewBox="0 0 64 64"><path d="M24 14h18v26c0 8-5 14-14 14h-6a7 7 0 0 1 0-14h2Z" fill="${C.red}"/><path d="M15 47a7 7 0 0 0 7 7h4c-2-4-2-10 0-14h-4a7 7 0 0 0-7 7z" fill="${C.green2}"/><rect x="21" y="7" width="24" height="10" rx="4" fill="${C.cream}"/></svg>`},
+  {name: 'Bell', size: 42, spin: 1, svg: `<svg viewBox="0 0 64 64"><path d="M32 14c-9 0-14 8-14 18v9l-5 6h38l-5-6v-9c0-10-5-18-14-18z" fill="${C.gold2}"/><path d="M18 41h28" stroke="${C.gold}" stroke-width="2"/><circle cx="32" cy="50" r="4" fill="${C.gold}"/><path d="M32 13c-4-6-11-5-9 0 1 2 5 2 9 0zM32 13c4-6 11-5 9 0-1 2-5 2-9 0z" fill="${C.red2}"/></svg>`},
+];
+const PUPS = [
+  // The space pup, in a bubble helmet with a little backpack
+  {name: 'Space pup', size: 84, spin: 0, tumble: 1, svg: `<svg viewBox="0 0 80 80"><rect x="18" y="42" width="10" height="20" rx="3" fill="#9AA0A8"/><rect x="24" y="40" width="32" height="26" rx="10" fill="#ECE8DF" stroke="#BDB6A6" stroke-width="1.5"/><rect x="11" y="44" width="16" height="8" rx="4" fill="#ECE8DF" stroke="#BDB6A6" stroke-width="1.5" transform="rotate(-25 19 48)"/><rect x="53" y="44" width="16" height="8" rx="4" fill="#ECE8DF" stroke="#BDB6A6" stroke-width="1.5" transform="rotate(20 61 48)"/><rect x="28" y="62" width="9" height="10" rx="4" fill="#ECE8DF" stroke="#BDB6A6" stroke-width="1.5"/><rect x="43" y="62" width="9" height="10" rx="4" fill="#ECE8DF" stroke="#BDB6A6" stroke-width="1.5"/><rect x="31" y="54" width="18" height="5" rx="2" fill="${C.green}"/><circle cx="45" cy="56.5" r="1.4" fill="#FF6259"/>${pupFace(40, 28)}<circle cx="40" cy="27" r="20" fill="#CFEAFF" fill-opacity=".16" stroke="#E6F3FF" stroke-width="2"/><path d="M26 19a17 17 0 0 1 10-8" stroke="#fff" stroke-opacity=".7" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="40" cy="46" rx="14" ry="3.5" fill="#B9B4A6"/></svg>`},
+  // The sleigh pup, in a Santa hat and scarf, with a present in the back
+  {name: 'Sleigh pup', size: 104, spin: 0, faces: 1, svg: `<svg viewBox="0 0 96 64"><rect x="14" y="22" width="13" height="13" rx="1.5" fill="${C.gold2}"/><rect x="19" y="22" width="3" height="13" fill="${C.red2}"/>${pupFace(46, 25)}<path d="M37 32h18v5H37z" fill="${C.green2}"/><path d="M39 36l-3 9h5l2-9z" fill="${C.green2}"/><path d="M36 17q5-15 23-10l-5 9z" fill="${C.red2}"/><rect x="34" y="14" width="23" height="5.5" rx="2.75" fill="${C.cream}"/><circle cx="60" cy="7" r="3.5" fill="${C.cream}"/><path d="M12 34h56c6 0 10 4 10 10v2H22c-7 0-11-5-10-12z" fill="${C.red}"/><path d="M12 34c-2-9 1-15 7-15h5v15z" fill="${C.red2}"/><path d="M16 40h58" stroke="${C.gold2}" stroke-width="1.5"/><path d="M78 44c6 0 9-4 9-9s-4-7-7-5" stroke="${C.gold}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M27 46v8M63 46v8" stroke="${C.gold}" stroke-width="3"/><path d="M10 54h66c6 0 10-3 11-8" stroke="${C.gold}" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`},
+];
+const flyby = lock.querySelector('.flyby');
+let sincePup = 0;
+// force: {item, depth, ltr, y} to send a particular one on a level path (the pup parade)
+function flyOne(force) {
+  const pup = force ? PUPS.includes(force.item) : sincePup >= 3 || Math.random() < .25;
+  if (!force) sincePup = pup ? 0 : sincePup + 1;
+  const pool = pup ? PUPS : THINGS, item = force?.item ?? pool[Math.random() * pool.length | 0];
+  const depth = force?.depth ?? (pup ? .75 + Math.random() * .25 : Math.random());  // 0 far .. 1 near
+  const size = item.size * (.6 + .7 * depth), speed = 45 + 75 * depth;  // px and px/s
+  const W = flyby.clientWidth, H = flyby.clientHeight, ltr = force?.ltr ?? Math.random() < .5;
+  const y0 = force?.y ?? H * (.06 + Math.random() * .8), y1 = force ? y0 : y0 + (Math.random() - .5) * H * .35;
+  const x0 = ltr ? -size * 1.2 : W + size * .2, x1 = ltr ? W + size * .2 : -size * 1.2;
+  const turn = item.spin ? (Math.random() - .5) * 540 : item.tumble ? (Math.random() - .5) * 120 : (Math.random() - .5) * 16;
+  const flip = item.faces && !ltr ? ' scaleX(-1)' : '';  // the sleigh faces the way it flies
+  const el = document.createElement('div');
+  el.className = item.glow ? 'flyer glow' : 'flyer';
+  if (item.glow) el.style.setProperty('--glow', item.glow);
+  el.dataset.name = item.name;
+  el.innerHTML = `<div class="body">${item.svg}</div>`;
+  el.style.width = `${size}px`;
+  el.style.height = `${size}px`;
+  el.style.opacity = (.45 + .5 * depth).toFixed(2);
+  flyby.append(el);
+  el.animate([
+    {transform: `translate(${x0}px, ${y0}px) rotate(0deg)${flip}`},
+    {transform: `translate(${x1}px, ${y1}px) rotate(${turn}deg)${flip}`}
+  ], {duration: Math.abs(x1 - x0) / speed * 1000}).finished.then(() => el.remove());
+}
+const skyOpen = () => !lock.hidden && !document.hidden && !reducedMotion.matches;
+// Catching flybys: click one and it spins away in a burst of sparkles with a chime. The
+// corner keeps count of everything caught on this browser. Catch both pups for a pup
+// parade; catch all of them for a tinsel shower.
+const ALL = [...THINGS, ...PUPS], tally = $('tally'), STORE = 'great-exhibit.caught';
+let caught = new Set();
+try { caught = new Set(JSON.parse(localStorage.getItem(STORE)) || []); } catch {}
+function showTally(news) {
+  const count = `Caught ${caught.size} of ${ALL.length}`;
+  tally.hidden = !caught.size;
+  tally.classList.toggle('full', caught.size === ALL.length);
+  tally.textContent = news ? `${news} \u00B7 ${count}` : count;
+  tally.classList.toggle('flash', !!news);
+  clearTimeout(showTally.timer);
+  if (news) showTally.timer = setTimeout(showTally, 3500);
+}
+showTally();
+let audio;
+function chime(notes) {  // a small bell: a few sine partials that ring and fade
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audio.currentTime + .02;
+    notes.forEach((f, i) => {
+      const t = t0 + i * .12;
+      for (const [mult, level] of [[1, .07], [2.76, .02], [5.4, .008]]) {
+        const osc = audio.createOscillator(), gain = audio.createGain();
+        osc.frequency.value = f * mult;
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(level, t + .006);
+        gain.gain.exponentialRampToValueAtTime(.0001, t + 1.4 / Math.sqrt(mult));
+        osc.connect(gain).connect(audio.destination);
+        osc.start(t);
+        osc.stop(t + 1.5);
+      }
+    });
+  } catch {}
+}
+function sparkle(x, y) {
+  for (let i = 0; i < 10; i++) {
+    const s = document.createElement('span'), a = Math.random() * Math.PI * 2, r = 22 + Math.random() * 26;
+    s.className = 'spark';
+    flyby.append(s);
+    s.animate([
+      {transform: `translate(${x}px, ${y}px) scale(1)`, opacity: 1},
+      {transform: `translate(${x + Math.cos(a) * r}px, ${y + Math.sin(a) * r}px) scale(.3)`, opacity: 0}
+    ], {duration: 550 + Math.random() * 300, easing: 'cubic-bezier(.2,.7,.4,1)'}).finished.then(() => s.remove());
+  }
+}
+function parade() {  // both pups fly by together
+  if (!skyOpen()) return;
+  const y = flyby.clientHeight * (.15 + Math.random() * .25), ltr = Math.random() < .5;
+  flyOne({item: PUPS[1], depth: 1, ltr, y});
+  setTimeout(() => flyOne({item: PUPS[0], depth: 1, ltr, y: y + 90}), 900);
+}
+flyby.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.flyer');
+  if (!el || el.dataset.caught) return;
+  el.dataset.caught = 1;
+  const f = flyby.getBoundingClientRect();
+  sparkle(e.clientX - f.left, e.clientY - f.top);
+  el.firstElementChild.animate([
+    {transform: 'rotate(0deg) scale(1)'},
+    {transform: 'rotate(300deg) scale(1.3)', offset: .4},
+    {transform: 'rotate(900deg) scale(0)', opacity: 0}
+  ], {duration: 900, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards'}).finished.then(() => el.remove());
+
+  const name = el.dataset.name, isNew = !caught.has(name);
+  caught.add(name);
+  try { localStorage.setItem(STORE, JSON.stringify([...caught])); } catch {}
+  const allPups = PUPS.every(p => caught.has(p.name)), everything = caught.size === ALL.length;
+  if (isNew && everything) {
+    chime([784, 1046.5, 1318.5, 1568, 2093, 2637]);
+    showTally('Every last one');
+    setTimeout(spray, 600);
+  } else if (isNew && allPups && PUPS.some(p => p.name === name)) {
+    chime([1046.5, 1318.5, 1568, 2093]);
+    showTally('Both pups found');
+    setTimeout(parade, 1200);
+  } else {
+    chime(isNew ? [1318.5, 1975.5] : [1568]);
+    showTally(isNew ? name : '');
   }
 });
+
+(function launch() {
+  if (skyOpen()) flyOne();
+  setTimeout(launch, 5000 + Math.random() * 7000);
+})();
+
+// Tinsel: every 18 to 40 seconds a burst of silver strands sprays in from one side. Each
+// strand is a little rope of jointed segments that flex and curl as it tumbles, while the
+// strand as a whole flies straight at a steady speed until it has left the screen.
+// Segments brighten as they turn to face the light, bands of light run along each strand
+// as if it were twisting, and glints flash on single segments like reflective foil.
+const sky = flyby.querySelector('.tinsel-sky'), skyCtx = sky.getContext('2d');
+const STEP = 1 / 60, LIGHT = -.6;  // physics step (s); the light's direction (radians)
+let strands = [], tinselRunning = false, lastFrame = 0, stepDebt = 0;
+
+function rope(ox, oy, dx, dy, speed, dist, start) {
+  const n = 9 + (Math.random() * 6 | 0), seg = 6 + Math.random() * 2.5;
+  const pts = [];
+  let x = 0, y = 0, ang = Math.random() * Math.PI * 2;
+  for (let i = 0; i <= n; i++) {
+    pts.push({x, y, px: x, py: y});
+    ang += (Math.random() - .5) * .25;  // starts nearly straight, with a slight bend
+    x += Math.cos(ang) * seg;
+    y += Math.sin(ang) * seg;
+  }
+  const spin = (Math.random() - .5) * .04;  // radians per step to begin with
+  recentre(pts);
+  for (const p of pts) {  // set its previous position a little rotated, so it starts turning
+    p.px = p.x * Math.cos(spin) + p.y * Math.sin(spin);
+    p.py = p.y * Math.cos(spin) - p.x * Math.sin(spin);
+  }
+  return {pts, seg, ox, oy, dx, dy, speed, dist, start, seed: Math.random() * 100,
+    twist: 2 + Math.random() * 3, glints: new Uint8Array(n)};
+}
+function recentre(pts) {
+  let cx = 0, cy = 0;
+  for (const p of pts) { cx += p.x; cy += p.y; }
+  cx /= pts.length; cy /= pts.length;
+  for (const p of pts) { p.x -= cx; p.y -= cy; p.px -= cx; p.py -= cy; }
+}
+// Pull two joints toward their rest distance by a share k of the error; with min, only
+// push them apart if they're closer than that.
+function hold(a, b, rest, min, k = .5) {
+  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6;
+  if (min && d >= rest) return;
+  const f = (d - rest) / d * k;
+  a.x += dx * f; a.y += dy * f; b.x -= dx * f; b.y -= dy * f;
+}
+function stepRope(s, t) {
+  const pts = s.pts;
+  pts.forEach((p, i) => {
+    const vx = (p.x - p.px) * .985, vy = (p.y - p.py) * .985;
+    p.px = p.x; p.py = p.y;
+    // a slow, wandering flutter; neighbouring joints move together, so the strand bends in
+    // long, smooth curves rather than zigzags
+    p.x += vx + .012 * Math.sin(t * 1.4 + s.seed + i * .35);
+    p.y += vy + .012 * Math.cos(t * 1.1 + s.seed * 1.7 + i * .35);
+  });
+  for (let k = 0; k < 4; k++) {
+    for (let i = 1; i < pts.length; i++) hold(pts[i - 1], pts[i], s.seg);
+    for (let i = 2; i < pts.length; i++) {
+      hold(pts[i - 2], pts[i], s.seg * 1.85, true);  // a joint bends at most about 45 degrees
+      hold(pts[i - 2], pts[i], s.seg * 1.97, false, .03);  // and slowly eases back toward straight
+    }
+    for (let i = 3; i < pts.length; i++)              // and no stretch of it can curl back into a loop
+      for (let j = i - 3; j >= 0; j--) hold(pts[j], pts[i], s.seg * (i - j) * (i - j > 3 ? .62 : .86), true);
+  }
+  recentre(pts);  // the rope stays centred on its flight path, so the strand's speed never changes
+}
+function drawRope(s, cx, cy, t) {
+  const p = s.pts;
+  skyCtx.lineCap = 'round';
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1], b = p[i], ang = Math.atan2(b.y - a.y, b.x - a.x);
+    let lit = .3 + .5 * Math.sin(ang - LIGHT) ** 2 + .2 * Math.sin(t * s.twist + i * .9 + s.seed);
+    if (s.glints[i - 1]) { s.glints[i - 1]--; lit = 1.25; }
+    else if (Math.random() < .006) s.glints[i - 1] = 4;
+    const v = Math.min(1, Math.max(0, lit)), c = [111 + 144 * v, 120 + 135 * v, 133 + 122 * v].map(Math.round).join(',');
+    if (lit > 1) {  // a glint: a soft flare around the segment
+      skyCtx.strokeStyle = 'rgba(255,255,255,.35)';
+      skyCtx.lineWidth = 5;
+      skyCtx.beginPath(); skyCtx.moveTo(cx + a.x, cy + a.y); skyCtx.lineTo(cx + b.x, cy + b.y); skyCtx.stroke();
+    }
+    skyCtx.strokeStyle = `rgb(${c})`;
+    skyCtx.lineWidth = 1.6;
+    skyCtx.beginPath(); skyCtx.moveTo(cx + a.x, cy + a.y); skyCtx.lineTo(cx + b.x, cy + b.y); skyCtx.stroke();
+  }
+}
+function tinselFrame(now) {
+  const W = sky.clientWidth, H = sky.clientHeight, dpr = devicePixelRatio || 1;
+  if (sky.width !== Math.round(W * dpr) || sky.height !== Math.round(H * dpr)) {
+    sky.width = Math.round(W * dpr); sky.height = Math.round(H * dpr);
+  }
+  skyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  skyCtx.clearRect(0, 0, W, H);
+  stepDebt = Math.min(stepDebt + (now - lastFrame) / 1000, 4 * STEP);
+  lastFrame = now;
+  const steps = Math.floor(stepDebt / STEP), t = now / 1000;
+  stepDebt -= steps * STEP;
+  strands = strands.filter(s => {
+    if (lock.hidden) return false;
+    if (now < s.start) return true;
+    const flown = (now - s.start) / 1000 * s.speed;  // distance along a straight line at a fixed speed
+    if (flown > s.dist) return false;
+    for (let k = 0; k < steps; k++) stepRope(s, t);
+    drawRope(s, s.ox + s.dx * flown, s.oy + s.dy * flown, t);
+    return true;
+  });
+  if (strands.length) requestAnimationFrame(tinselFrame);
+  else { tinselRunning = false; skyCtx.clearRect(0, 0, W, H); }
+}
+function spray() {
+  const W = flyby.clientWidth, H = flyby.clientHeight, m = 100, fromLeft = Math.random() < .5;
+  const ox = fromLeft ? -60 : W + 60, oy = H * (.15 + Math.random() * .7);  // where the strands' centres start
+  const heading = (fromLeft ? 0 : 180) + (Math.random() - .5) * 50;  // degrees
+  const now = performance.now();
+  for (let i = 0; i < 40; i++) {
+    const a = (heading + (Math.random() - .5) * 46) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
+    // How far along this line the strand's centre is well past the far side of the screen
+    const tx = dx > 0 ? (W + m - ox) / dx : (-m - ox) / dx;
+    const ty = dy > 0 ? (H + m - oy) / dy : dy < 0 ? (-m - oy) / dy : Infinity;
+    strands.push(rope(ox, oy, dx, dy, 140 + Math.random() * 120, Math.min(tx, ty), now + Math.random() * 900));
+  }
+  if (!tinselRunning) {
+    tinselRunning = true;
+    lastFrame = now;
+    requestAnimationFrame(tinselFrame);
+  }
+}
+setTimeout(function sprayLater() {
+  if (skyOpen()) spray();
+  setTimeout(sprayLater, 18000 + Math.random() * 22000);
+}, 9000 + Math.random() * 6000);
+
+// The tree goes at the bottom of the exhibit, just above its footer.
+function addTree() {
+  const fig = document.createElement('figure');
+  fig.className = 'ex-tree';
+  fig.innerHTML = '<img src="ctree.webp" width="1024" height="835" alt="A small, spindly Christmas tree with a single red ornament, standing on a blue blanket">';
+  const foot = exhibit.querySelector('.ex-foot');
+  if (foot) foot.before(fig); else exhibit.append(fig);
+}
+
+// A small "Print this label" control on each label; it prints that label alone.
+function addPrintButtons() {
+  for (const label of exhibit.querySelectorAll('.label')) {
+    const name = label.querySelector('h2')?.textContent.trim();
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'label-print';
+    btn.textContent = 'Print this label';
+    if (name) btn.setAttribute('aria-label', `Print the label for ${name}`);
+    btn.addEventListener('click', () => {
+      const copy = label.cloneNode(true);
+      copy.querySelector('.label-print').remove();
+      $('print-slot').replaceChildren(copy);
+      document.body.classList.add('print-one');
+      window.print();
+    });
+    label.append(btn);
+  }
+}
+addEventListener('afterprint', () => {
+  document.body.classList.remove('print-one');
+  $('print-slot').replaceChildren();
+});
+
+// What a phrase opens: the exhibit ('open'), one of the back rooms ('room'), or nothing ('miss').
+async function check(phrase) {
+  try {
+    const h = hex(await crypto.subtle.digest('SHA-256', enc.encode(phrase)));
+    const room = ROOMS.find(r => r.hash === h);
+    if (room) return {kind: 'room', html: await unseal(phrase, room)};
+    return {kind: 'open', html: await unseal(phrase, P)};
+  } catch {
+    return {kind: 'miss'};
+  }
+}
+
+let attempt = 0;
+$('gate').addEventListener('submit', async e => {
+  e.preventDefault();
+  const phrase = pass.value.toUpperCase().replace(/[^A-Z]/g, '');
+  if (!phrase) { msg.textContent = "Letters only, the way Enigma reads."; return; }
+  if (!window.crypto?.subtle) { msg.textContent = "The case won’t open on this connection. Try the https:// link."; return; }
+  const run = ++attempt;
+  go.disabled = true; msg.textContent = '';
+  try {
+    zoomIn();
+    if (!reducedMotion.matches) await wait(550);
+    // The phrase is checked while the dish sends it.
+    const [result] = await Promise.all([check(phrase), send(pass.value)]);
+
+    if (result.kind === 'open') {
+      exhibit.innerHTML = result.html;
+      addTree();
+      addPrintButtons();
+      msg.textContent = 'Signal locked. The exhibit is open.';
+      return await transmit('The Great Exhibit', 'Acquiring signal', 'Signal locked', 'ok',
+        () => show(exhibit, 'The Great Exhibit · Now open'));
+    }
+    if (result.kind === 'room') {
+      // A room names itself on its header: data-signal (the transmission's title),
+      // data-status, data-theme and data-reply (what the lobby says when you come back).
+      $('storage-body').innerHTML = result.html;
+      const head = $('storage-body').querySelector('[data-signal]')?.dataset || {};
+      const name = $('storage-body').querySelector('h1')?.textContent.trim() || 'Storage';
+      if (head.theme) storage.dataset.theme = head.theme; else delete storage.dataset.theme;
+      leaveReply = head.reply || decoyReply;
+      const status = head.status || 'Rerouting to storage';
+      msg.textContent = `Partial signal. ${status}.`;
+      return await transmit(head.signal || 'Collections Storage', 'Partial signal', status, 'partial',
+        () => show(storage, `The Great Exhibit · ${name}`));
+    }
+
+    // A wrong phrase (red): the answer shows up close, then the view zooms back out and
+    // the form returns with the reply. The beacon goes dark 2 s after the answer; a new
+    // try can start once the form is back.
+    const motion = !reducedMotion.matches;
+    answer('miss');
+    await wait(motion ? 1600 : 0);
+    zoomOut();
+    msg.textContent = replies[misses++ % replies.length];
+    go.disabled = false;
+    await wait(motion ? 400 : 2000);
+    if (run === attempt) light('');
+  } finally {
+    if (run === attempt) go.disabled = false;  // a newer try owns the button now
+  }
+});
+
+$('leave').addEventListener('click', () => {
+  show(lock, 'The Great Exhibit');
+  msg.textContent = leaveReply;
+  pass.value = '';
+  pass.focus();
+});
+
+// The button starts disabled so a phrase typed before this script runs can't fall
+// through to a plain form submit, which would put it in the URL.
+go.disabled = false;
 </script>
 </body>
 </html>

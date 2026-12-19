@@ -1,0 +1,44 @@
+<!--
+  Starter content for a back room: an archive reading room.
+  Copy it to rooms/<phrase>.html (git-ignored), where <phrase> is the room's phrase in
+  lowercase letters, make the cards your team's own, then run:
+  EXHIBIT_ROOM=<phrase> node tools/seal.mjs seal-room --new
+  (Leave out --new once the room exists.) The "Back to the lobby" button is part of the
+  page; you don't need to add one.
+  The header's data- attributes are explained in storage.example.html.
+-->
+<header class="st-head" data-theme="archive" data-signal="The Archive" data-status="Rerouting to the archive"
+  data-reply="The archive has made a note of your visit. The exhibit still needs every piece of the phrase.">
+  <p class="eyebrow">Off view · Archives and reading room</p>
+  <h1>The Archive</h1>
+  <p class="lede">You found the reading room. Pencils only, no food, and every request is filled eventually. The exhibit itself needs every piece of the phrase.</p>
+</header>
+
+<section class="crates" aria-label="Records in the archive">
+  <article class="crate">
+    <p class="bin">Request no. 0001</p>
+    <h2>“That photo of the old building”</h2>
+    <p>No date, no name, no location. “You’ll know it when you see it.”</p>
+    <span class="stamp">Researching</span>
+  </article>
+  <article class="crate">
+    <p class="bin">Box 14 · Folder 3</p>
+    <h2>Meeting minutes, 1987</h2>
+    <p>Nine pages on where the coffee maker should go. Unresolved.</p>
+    <span class="stamp">Restricted</span>
+  </article>
+  <article class="crate">
+    <p class="bin">Accession 2026.0.1</p>
+    <h2>A catalog record</h2>
+    <p>Forty-seven fields. One of them filled in, and that one says “TBD.”</p>
+    <span class="stamp">In progress</span>
+  </article>
+  <article class="crate">
+    <p class="bin">Finding aid · Series B</p>
+    <h2>The finding aid</h2>
+    <p>Says: see the other finding aid. The other finding aid says: see this one.</p>
+    <span class="stamp">Cross-referenced</span>
+  </article>
+</section>
+
+<p class="st-foot">The archive remembers everything, including how long you were in here. Now go find the rest of your team.</p>

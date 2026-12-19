@@ -1,0 +1,44 @@
+<!--
+  Starter content for a back room: a workshop.
+  Copy it to rooms/<phrase>.html (git-ignored), where <phrase> is the room's phrase in
+  lowercase letters, make the drawers your team's own, then run:
+  EXHIBIT_ROOM=<phrase> node tools/seal.mjs seal-room --new
+  (Leave out --new once the room exists.) The "Back to the lobby" button is part of the
+  page; you don't need to add one.
+  The header's data- attributes are explained in storage.example.html.
+-->
+<header class="st-head" data-theme="workshop" data-signal="The Workshop" data-status="Rerouting to the workshop"
+  data-reply="Mind the soldering iron on your way out. The exhibit still needs every piece of the phrase.">
+  <p class="eyebrow">Off view · Makerspace</p>
+  <h1>The Workshop</h1>
+  <p class="lede">You found the bench where the demos get built. Safety glasses are on the hook. The exhibit itself needs every piece of the phrase.</p>
+</header>
+
+<section class="crates" aria-label="Drawers in the workshop">
+  <article class="crate">
+    <p class="bin">Bench 1</p>
+    <h2>Soldering iron</h2>
+    <p>Still warm. Nobody remembers leaving it on.</p>
+    <span class="stamp">Hot</span>
+  </article>
+  <article class="crate">
+    <p class="bin">Drawer 220 Ω</p>
+    <h2>Resistors, assorted</h2>
+    <p>Holds every value except 220 Ω.</p>
+    <span class="stamp">Mislabeled</span>
+  </article>
+  <article class="crate">
+    <p class="bin">Kit no. 12</p>
+    <h2>One WeevilEye</h2>
+    <p>One eye lights up. The other one is a learning opportunity.</p>
+    <span class="stamp">Needs rework</span>
+  </article>
+  <article class="crate">
+    <p class="bin">Demo cart</p>
+    <h2>The demo</h2>
+    <p>Works perfectly, every time, until someone is watching.</p>
+    <span class="stamp">Demo mode</span>
+  </article>
+</section>
+
+<p class="st-foot">Everything in here works, at least on the bench. Now go find the rest of your team.</p>

@@ -1,0 +1,6 @@
+# Decrypted exhibit content. This repo is public: never commit plaintext.
+exhibit.html
+storage.html
+/rooms/
+*.plain.html
+node_modules/
