@@ -62,13 +62,18 @@
   .zoom-hint{position:absolute;left:0;right:0;bottom:5vh;margin:0;text-align:center;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#C9C2B0;opacity:0;pointer-events:none}
   .lock.looking > .zoom-hint{opacity:.75;transition-delay:.9s}
   .lock.still > *{transition:none !important}
+  /* The planet view's full-size copy of the earth, laid over the zoomed one once it settles */
+  .planet-stage{position:fixed;z-index:5;border-radius:50%;pointer-events:none;isolation:isolate}
+  .planet-stage canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
+  .planet-stage canvas + canvas{mix-blend-mode:screen}
+  .planet-stage .dish{position:absolute;overflow:visible}
   .radio{position:absolute;right:12px;top:10px;margin:0;padding:6px 8px;border:0;border-radius:4px;background:none;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#9C978B;cursor:pointer}
   .radio:hover, .radio:focus-visible{color:var(--cream)}
   .radio:focus-visible{outline:2px solid var(--gold)}
   .radio[aria-pressed="true"]{color:var(--gold)}
   .snow-sky{position:absolute;inset:0;width:100%;height:100%}
   /* The finds log: rooms opened and flybys caught on this browser */
-  .finds{width:min(680px, calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;border:1px solid #ffffff2a;border-radius:10px;background:linear-gradient(#16243C, #0E182A);color:var(--cream);box-shadow:0 30px 80px #000a}
+  .finds{width:min(680px, calc(100vw - 32px));max-height:calc(100vh - 48px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0;border:1px solid #ffffff2a;border-radius:10px;background:linear-gradient(#16243C, #0E182A);color:var(--cream);box-shadow:0 30px 80px #000a}
   .finds::backdrop{background:#03060Bcc}
   .finds-in{padding:26px 28px 22px}
   .finds-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
@@ -630,7 +635,45 @@ function lookBack(e) {
   lookBtn?.focus({preventScroll: true});
 }
 function swallow(e) { e.preventDefault(); e.stopPropagation(); }
+// Safari enlarges a zoomed-in canvas from its small on-page size, so the planet would come
+// out blocky. Once the planet zoom has settled, a copy of the earth drawn at full size (the
+// globe, its lights and the dish) goes exactly over the zoomed one, so nothing is enlarged.
+let stage = null;
+function planetStage() {
+  if (looking !== 'planet') return;
+  const r = earthEl.getBoundingClientRect(), d = dish.getBoundingClientRect(), k = r.width / earthEl.offsetWidth;
+  if (!stage) {
+    stage = document.createElement('div');
+    stage.className = 'planet-stage';
+    stage.setAttribute('aria-hidden', 'true');
+    stage.append(document.createElement('canvas'), document.createElement('canvas'), dish.cloneNode(true));
+    document.body.append(stage);
+  }
+  Object.assign(stage.style, {left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`});
+  const [g, l] = stage.querySelectorAll('canvas'), copy = stage.querySelector('.dish');
+  for (const [c, src] of [[g, globe], [l, lightsEl]]) {
+    c.width = src.width; c.height = src.height;
+    c.getContext('2d').drawImage(src, 0, 0);
+  }
+  Object.assign(copy.style, {left: `${d.left - r.left}px`, top: `${d.top - r.top}px`, width: `${d.width}px`, height: `${d.height}px`,
+    filter: `drop-shadow(0 0 ${(.25 * k).toFixed(1)}px #EAF2FF) drop-shadow(0 0 ${k.toFixed(1)}px #000a)`});
+}
+function stageDone() { stage?.remove(); stage = null; }
+function stageWhenSettled() {
+  stageDone();
+  if (lock.classList.contains('still')) return requestAnimationFrame(planetStage);
+  const view = looking;
+  const settled = e => {
+    if (e && (e.target !== orbitBox || e.propertyName !== 'transform')) return;
+    orbitBox.removeEventListener('transitionend', settled);
+    clearTimeout(fallback);
+    if (looking === view) planetStage();
+  };
+  orbitBox.addEventListener('transitionend', settled);
+  const fallback = setTimeout(settled, 1200);
+}
 function lookDone() {
+  stageDone();
   looking = null;
   removeEventListener('pointerdown', lookBack, true);
   removeEventListener('keydown', lookBack, true);
@@ -648,6 +691,7 @@ for (const [id, view] of [['zoom-orbit', 'orbit'], ['zoom-planet', 'planet']]) {
     if (reducedMotion.matches) lock.classList.add('still');  // no sweep: straight there and back
     lock.classList.add('looking');
     zoomIn(view);
+    if (view === 'planet') stageWhenSettled();
     // After this click has finished, so it doesn't count as the one that returns.
     setTimeout(() => {
       if (looking !== view) return;
@@ -656,7 +700,11 @@ for (const [id, view] of [['zoom-orbit', 'orbit'], ['zoom-planet', 'planet']]) {
     });
   });
 }
-addEventListener('resize', () => { if (looking) zoomIn(looking); });
+addEventListener('resize', () => {
+  if (!looking) return;
+  zoomIn(looking);
+  if (looking === 'planet') stageWhenSettled();
+});
 const feedSpot = () => spot(dish.querySelector('.d-feed'));
 const satSpot = () => spot(sat.querySelector('.beacon'));
 
@@ -1002,6 +1050,7 @@ function drawEarth(d = new Date()) {
   earthEl.style.setProperty('--glow-y', `${(-sy * 3).toFixed(1)}px`);
   earthEl.style.setProperty('--glow', `rgba(79,148,200,${(.12 + .3 * (sz + 1) / 2).toFixed(2)})`);
   earthEl.classList.add('live');
+  if (stage) planetStage();  // keep the planet view's copy up to date
 }
 drawEarth();
 setInterval(() => { if (!lock.hidden && !document.hidden) drawEarth(); }, 60000);
