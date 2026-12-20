@@ -187,7 +187,11 @@ async function main() {
     // --uncounted marks a room the page leaves out of its tally of rooms to find (the vault,
     // which opens once its key has been filled in). A replaced room keeps the mark.
     const uncounted = flags.has('--uncounted') || rooms[at]?.uncounted;
-    const room = { hash, id: await roomId(file), ...(uncounted ? { uncounted: true } : {}), ...(await sealBox(plaintext, phrase, P.iter)) };
+    // --gate=<name> marks a room the page opens only its own way, never from a phrase typed at
+    // the lock screen: gate=radio (tuned in on the radio) or gate=stars (the thirteenth sign,
+    // named while it's in the sky). A replaced room keeps its gate.
+    const gate = [...flags].find(f => f.startsWith('--gate='))?.slice(7) || rooms[at]?.gate;
+    const room = { hash, id: await roomId(file), ...(uncounted ? { uncounted: true } : {}), ...(gate ? { gate } : {}), ...(await sealBox(plaintext, phrase, P.iter)) };
     const next = at < 0 ? [...rooms, room] : rooms.map((r, i) => i === at ? room : r);
     await save(withRooms(P, next));
     return console.log(`Sealed ${shown} as ${at < 0 ? 'a new' : 'the'} back room (${next.length} in all). ` +
@@ -203,6 +207,7 @@ async function main() {
   node tools/seal.mjs remove-room        take a back room out of index.html
 Options: --new-phrase (seal: use a different phrase), --new (seal-room: add a room under a new phrase),
          --uncounted (seal-room: leave the room out of the page's tally of rooms to find)
+         --gate=radio|stars (seal-room: the room opens only from the radio, or from the sky)
 Env:     EXHIBIT_PHRASE, EXHIBIT_ROOM (skip the prompts; EXHIBIT_DECOY still works for EXHIBIT_ROOM)`);
 }
 

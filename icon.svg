@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The Great Exhibit's icon: the earth at night with its city lights, the orbit and the satellite -->
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="60%" r="75%"><stop offset="0" stop-color="#142640"/><stop offset="1" stop-color="#070D18"/></radialGradient>
+    <radialGradient id="day" cx="22%" cy="40%" r="80%"><stop offset="0" stop-color="#8FD0FF"/><stop offset=".45" stop-color="#3F7FB8"/><stop offset="1" stop-color="#1A3A5E"/></radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="bloom" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+    <radialGradient id="glow"><stop offset="0" stop-color="#4F94C8" stop-opacity=".5"/><stop offset="1" stop-color="#4F94C8" stop-opacity="0"/></radialGradient>
+    <clipPath id="ball"><circle cx="256" cy="268" r="128"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <g fill="#F7F4EC"><circle cx="70" cy="80" r="2.2"/><circle cx="430" cy="64" r="1.8"/><circle cx="460" cy="420" r="2"/><circle cx="58" cy="430" r="1.6"/><circle cx="120" cy="190" r="1.4"/><circle cx="400" cy="170" r="1.4"/></g>
+  <circle cx="256" cy="268" r="190" fill="url(#glow)"/>
+  <ellipse cx="256" cy="268" rx="224" ry="122" fill="none" stroke="#9AA6B8" stroke-opacity=".55" stroke-width="5" stroke-dasharray="14 12"/>
+  <g clip-path="url(#ball)">
+    <circle cx="256" cy="268" r="128" fill="url(#day)"/>
+    <path d="M256 134A134 134 0 0 1 256 402A52 134 0 0 1 256 134Z" fill="#7A3A12" fill-opacity=".55" filter="url(#soft)"/>
+    <path d="M256 140A128 128 0 0 1 256 396A40 128 0 0 1 256 140Z" fill="#02060C" filter="url(#soft)"/>
+    <g fill="#FFB65C" filter="url(#bloom)" opacity=".9">
+      <circle cx="292" cy="232" r="5"/><circle cx="304" cy="244" r="6"/><circle cx="316" cy="226" r="4"/><circle cx="286" cy="250" r="4"/>
+      <circle cx="326" cy="252" r="3.5"/><circle cx="298" cy="266" r="3"/><circle cx="338" cy="236" r="3"/><circle cx="312" cy="284" r="3.5"/>
+      <circle cx="330" cy="300" r="2.6"/><circle cx="346" cy="270" r="2.6"/><circle cx="284" cy="292" r="2.4"/><circle cx="352" cy="214" r="2.4"/>
+      <circle cx="322" cy="322" r="3"/><circle cx="300" cy="340" r="2.4"/><circle cx="342" cy="338" r="2"/><circle cx="360" cy="250" r="2"/>
+      <circle cx="276" cy="214" r="2.6"/><circle cx="296" cy="200" r="2"/><circle cx="318" cy="204" r="2.4"/>
+    </g>
+    <g fill="#FFD9A0">
+      <circle cx="292" cy="232" r="5"/><circle cx="304" cy="244" r="6"/><circle cx="316" cy="226" r="4"/><circle cx="286" cy="250" r="4"/>
+      <circle cx="326" cy="252" r="3.5"/><circle cx="298" cy="266" r="3"/><circle cx="338" cy="236" r="3"/><circle cx="312" cy="284" r="3.5"/>
+      <circle cx="330" cy="300" r="2.6"/><circle cx="346" cy="270" r="2.6"/><circle cx="284" cy="292" r="2.4"/><circle cx="352" cy="214" r="2.4"/>
+      <circle cx="322" cy="322" r="3"/><circle cx="300" cy="340" r="2.4"/><circle cx="342" cy="338" r="2"/><circle cx="360" cy="250" r="2"/>
+      <circle cx="276" cy="214" r="2.6"/><circle cx="296" cy="200" r="2"/><circle cx="318" cy="204" r="2.4"/>
+    </g>
+  </g>
+  <!-- the NEM dish, small, on the earth -->
+  <g transform="translate(212 244) scale(.165)">
+    <path d="M42 297Q270 226 403 38Q282 244 42 297Z" fill="#494D50"/><path d="M64 301Q292 246 406 60Q300 258 64 301Z" fill="#AD1349"/>
+    <path d="M62 303Q300 262 408 80C345 190 350 300 500 322L205 313Q238 306 238 296Q236 287 200 289Q130 293 62 303Z" fill="#494D50"/>
+    <path d="M209 131L249 167L236 179Z" fill="#AD1349"/><path d="M45 331Q280 316 515 326Q280 323 45 331Z" fill="#AD1349"/>
+  </g>
+  <!-- the satellite on its orbit, its beacon lit -->
+  <g transform="translate(398 344) scale(3.4) translate(-11 -11)">
+    <circle cx="11" cy="11" r="9" fill="#C9C7C0" stroke="#F7F4EC" stroke-width="1"/>
+    <path d="M2 11h18M11 2v18M4.6 4.6l12.8 12.8M17.4 4.6L4.6 17.4" stroke="#7E7B73" stroke-width=".8"/>
+    <rect x="2" y="9.6" width="18" height="2.8" fill="#2E4A6B"/>
+  </g>
+  <circle cx="432" cy="318" r="7" fill="#fff"/><circle cx="432" cy="318" r="16" fill="#fff" fill-opacity=".18"/>
+</svg>
