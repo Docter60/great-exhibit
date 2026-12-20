@@ -490,7 +490,7 @@
   <svg class="zodiac" aria-hidden="true"></svg>
   <div class="flyby" aria-hidden="true"><canvas class="snow-sky"></canvas><canvas class="tinsel-sky"></canvas></div>
   <p class="zoom-btns"><button type="button" id="zoom-orbit" aria-label="Zoom in on the orbit">Zoom in</button><button type="button" id="zoom-planet" aria-label="Zoom in on the planet">Zoom to planet</button></p>
-  <button type="button" class="radio" id="radio" aria-pressed="false" hidden>Radio off</button>
+  <button type="button" class="radio" id="radio" aria-pressed="false">Radio off</button>
   <div class="orbit" aria-hidden="true">
     <div class="orbit-path"></div>
     <div class="earth">
@@ -1417,17 +1417,17 @@ $('finds-reset').addEventListener('click', () => {
 });
 
 let audio;
-function ac() {  // the page's one audio context, made on first use (always after a click or key)
+function ac() {  // the page's one audio context, made on first use
   audio ??= new (window.AudioContext || window.webkitAudioContext)();
-  if (audio.state === 'suspended') audio.resume();
+  if (audio.state !== 'running') audio.resume().catch(() => {});  // suspended, or Safari's 'interrupted'
   return audio;
 }
 
 // The radio lives in the collections room: a 2-meter transceiver on one of the cards, with a
 // power switch, a dial, arrows that step 5 kHz and a signal meter. Switched on, it also turns
 // on the sound everywhere: the beacon's Morse beeps as it flashes and each answer has its own
-// tone. Remembered on this browser. Once it has been switched on there, a small switch in the
-// lobby's corner can turn the sound off and on again.
+// tone. Remembered on this browser. The switch in the lobby's corner turns the same sound
+// off and on.
 // Away from a station the radio plays only static. Tuning closer, the static thins, a station
 // calling CQ comes through (its pitch falling as it comes into tune) and the meter climbs.
 // Rest on the radio club's talk-in frequency and the club answers: the ham shack opens. Its
@@ -1436,13 +1436,11 @@ const radio = $('radio'), RADIO_STORE = 'great-exhibit.radio', FREQ_STORE = 'gre
 const CLUB_KHZ = 147525;
 let radioOn = stored(RADIO_STORE, false) === true;
 let khz = stored(FREQ_STORE, 146520), tuneTimer = 0, rx = null, set = null, tuning = false;
-const radioFound = () => { try { return localStorage.getItem(RADIO_STORE) !== null; } catch { return radioOn; } };
 const mhz = k => `${(k / 1000).toFixed(3)} MHz`;
 const tunedPhrase = k => 'TUNED' + [...String(k)].map(d => 'ABCDEFGHIJ'[d]).join('');
 function setRadio(on, save) {
   radioOn = on;
   if (save) try { localStorage.setItem(RADIO_STORE, JSON.stringify(on)); } catch {}
-  radio.hidden = !radioFound();
   radio.setAttribute('aria-pressed', on);
   radio.textContent = on ? 'Radio on' : 'Radio off';
   if (!on) receiverOff();
@@ -1455,6 +1453,25 @@ function setRadio(on, save) {
   }
 }
 setRadio(radioOn);
+// Safari lets a page's sound start only during a click, tap or key press, and keeps it silent
+// if it's made or resumed at any other time: the Morse, which starts a moment after Enter,
+// would never be heard. So while the radio is on, every press gets the sound going (or wakes
+// it, if Safari paused it for a hidden tab), with a moment of silence the first time, which
+// some versions of Safari need before they'll play anything.
+let woken = false;
+function wake() {
+  if (!radioOn) return;
+  try {
+    const a = ac();
+    if (woken) return;
+    const s = a.createBufferSource();
+    s.buffer = a.createBuffer(1, 1, 22050);
+    s.connect(a.destination);
+    s.start(0);
+    woken = true;
+  } catch {}
+}
+for (const type of ['pointerdown', 'mousedown', 'touchend', 'keydown', 'click']) addEventListener(type, wake, {capture: true, passive: true});
 radio.addEventListener('click', () => {
   setRadio(!radioOn, true);
   tones([[880, 0, .07], [1320, .09, .09]]);
