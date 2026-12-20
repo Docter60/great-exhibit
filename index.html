@@ -766,15 +766,19 @@
     <ul class="finds-things" id="finds-things"></ul>
     <h3 id="finds-stars-head" hidden>Star chart <span id="finds-stars-count"></span></h3>
     <ul class="finds-things finds-stars" id="finds-stars" hidden></ul>
+    <div id="finds-stars-go"></div>
     <h3 id="finds-parts-head" hidden>Parts bin <span id="finds-parts-count"></span></h3>
     <ul class="finds-parts" id="finds-parts" hidden></ul>
+    <div id="finds-parts-go"></div>
     <h3 id="finds-tag-head" hidden>Key tag <span id="finds-tag-count"></span></h3>
     <div class="finds-tag" id="finds-tag" hidden></div>
+    <div id="finds-tag-go"></div>
     <h3 id="finds-clues-head" hidden>Clipboard <span id="finds-clues-count"></span></h3>
     <ol class="finds-clues" id="finds-clues" hidden></ol>
     <h3 id="finds-uv-head" hidden>Blacklight marks <span id="finds-uv-count"></span></h3>
     <div class="finds-uv" id="finds-uv" hidden></div>
     <p class="finds-note" id="finds-uv-note" hidden></p>
+    <div id="finds-uv-go"></div>
     <h3>Vault key <span id="finds-key-count"></span></h3>
     <div class="finds-key" id="finds-key"></div>
     <p class="finds-note" id="finds-note"></p>
@@ -1669,6 +1673,17 @@ function enterPhrase(phrase) {
   pass.value = phrase;
   $('gate').requestSubmit();
 }
+// Under a find, once it points somewhere: a button that goes there, typed in and sent like any
+// phrase. The phrase is the find's own (the tag's pieces, the marks in order) where it can be.
+function goSlot(id, label, phrase) {
+  const slot = $(id);
+  slot.replaceChildren();
+  if (!phrase) return;
+  const btn = item('button', 'finds-turn', `${label} \u2192`);
+  btn.type = 'button';
+  btn.addEventListener('click', () => enterPhrase(phrase));
+  slot.append(btn);
+}
 $('finds-close').addEventListener('click', () => finds.close());
 finds.addEventListener('click', e => { if (e.target === finds) finds.close(); });  // a click on the backdrop
 // Copy my finds: the counts only, to brag about in the team chat. No phrases, no spoilers.
@@ -2205,13 +2220,15 @@ function skyLayout() {
   skyShow = null;
   skyGroup = skyDraw(skyNow);
 }
-// The next sign up: the next one along the sun's path, with Ophiuchus left out until all
-// twelve are charted. Then Ophiuchus comes up, and stays up until it's named.
+// The next sign up: one not charted yet, at random, never the one that's up now. The last one
+// left stays up until it's named. Ophiuchus is left out until all twelve are charted; then it
+// comes up and stays until it's named. Once every sign is charted, any of them, at random.
 function nextSign() {
   if (allTwelve() && !charted.has('Oph')) return 'Oph';
-  const order = SIGNS.filter(s => s.id !== 'Oph' || charted.has('Oph'));
-  const at = order.findIndex(s => s.id === skyNow);
-  return order[(at + 1) % order.length].id;
+  const open = SIGNS.filter(s => s.id !== 'Oph' && !charted.has(s.id));
+  if (open.length === 1 && open[0].id === skyNow) return skyNow;
+  const pool = (open.length ? open : SIGNS).filter(s => s.id !== skyNow);
+  return pool[Math.floor(Math.random() * pool.length)].id;
 }
 function turnSky() {
   const next = nextSign();
@@ -2395,6 +2412,7 @@ function renderStars() {
     return item('li', 'got', btn);
   }));
   $('finds-stars-count').textContent = `${[...charted].filter(id => id !== 'Oph').length} of 12${charted.has('Oph') ? ' + 1' : ''}`;
+  goSlot('finds-stars-go', 'To the Observatory', allTwelve() && charted.has('Oph') && 'OPHIUCHUS');
 }
 skyLayout();
 addEventListener('resize', skyLayout);
@@ -2509,6 +2527,7 @@ function renderParts() {
     return li;
   }));
   $('finds-parts-count').textContent = `${parts.length} of ${PARTS_TOTAL}`;
+  goSlot('finds-parts-go', 'To the Workshop', parts.length > 0 && 'WORKSHOP');
 }
 
 // The workshop's multimeter (data-meter): tap a resistor you're carrying and it reads it,
@@ -2809,6 +2828,7 @@ function renderPanelFinds() {
   $('finds-tag-count').textContent = `${pieces} of ${TAG_TOTAL}`;
   box.replaceChildren(...Array.from({length: TAG_TOTAL}, (_, i) => item('span', tag[i + 1] ? 'got' : '', tag[i + 1] || '?')));
   box.setAttribute('aria-label', `A torn key tag: ${Array.from({length: TAG_TOTAL}, (_, i) => tag[i + 1] || 'a missing piece').join(', ')}`);
+  goSlot('finds-tag-go', 'To the room on the tag', pieces >= TAG_TOTAL && Array.from({length: TAG_TOTAL}, (_, i) => tag[i + 1]).join(''));
   $('finds-clues-head').hidden = $('finds-clues').hidden = !ids.length;
   $('finds-clues-count').textContent = `${ids.length} of ${CLUES_TOTAL}${panel.key ? ' \u00B7 lights on' : ''}`;
   $('finds-clues').replaceChildren(...ids.map(id => item('li', '', clues[id])));
@@ -3212,6 +3232,7 @@ function renderUvFinds() {
   note.textContent = n >= UV_TOTAL ? 'Read in order, they name one more room. Say it at the lock screen.'
     : n >= 4 ? 'Ink is where the blacklight finds it. The rooms the rest are in are under each slot.'
     : 'Switch the blacklight on in a room and sweep it over everything. Some of the ink is numbered.';
+  goSlot('finds-uv-go', 'To the room the marks name', n >= UV_TOTAL && Array.from({length: UV_TOTAL}, (_, i) => got[i + 1]).join(''));
 }
 
 // The last room's mission log (data-stats): this browser's own finds.
