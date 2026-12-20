@@ -217,8 +217,9 @@ async function main() {
     // which opens once its key has been filled in). A replaced room keeps the mark.
     const uncounted = flags.has('--uncounted') || rooms[at]?.uncounted;
     // --gate=<name> marks a room the page opens only its own way, never from a phrase typed at
-    // the lock screen: gate=radio (tuned in on the radio) or gate=stars (the thirteenth sign,
-    // named while it's in the sky). A replaced room keeps its gate.
+    // the lock screen: gate=radio (tuned in on the radio), gate=stars (the thirteenth sign,
+    // named while it's in the sky) or gate=lights (a door in a dark room, once its lights are
+    // on). A replaced room keeps its gate.
     const gate = [...flags].find(f => f.startsWith('--gate='))?.slice(7) || rooms[at]?.gate;
     const room = { hash, id: await roomId(file), ...(uncounted ? { uncounted: true } : {}), ...(gate ? { gate } : {}), ...(await sealBox(plaintext, phrase, P.iter)) };
     const next = at < 0 ? [...rooms, room] : rooms.map((r, i) => i === at ? room : r);
@@ -237,7 +238,8 @@ async function main() {
   node tools/seal.mjs rehash             re-key how room phrases are recognized (needs EXHIBIT_ROOMS)
 Options: --new-phrase (seal: use a different phrase), --new (seal-room: add a room under a new phrase),
          --uncounted (seal-room: leave the room out of the page's tally of rooms to find)
-         --gate=radio|stars (seal-room: the room opens only from the radio, or from the sky)
+         --gate=radio|stars|lights (seal-room: the room opens only from the radio, the sky, or a
+           door in a dark room)
 Env:     EXHIBIT_PHRASE, EXHIBIT_ROOM (skip the prompts; EXHIBIT_DECOY still works for EXHIBIT_ROOM),
          EXHIBIT_ROOMS (rehash: every room phrase, comma-separated)`);
 }
