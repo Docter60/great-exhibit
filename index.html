@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Caveat:wght@500;600&display=swap">
 <style>
   :root{
     --night:#0B1424; --night-2:#13213A; --cream:#F7F4EC; --paper:#FFFDF8;
@@ -468,12 +468,12 @@
   .panel-reset:disabled{opacity:.6;cursor:default}
   .crate p.panel-status{min-height:3em;margin-top:10px;font-size:14px}
   /* Notes about the panel, pinned up around the building: tap one to copy it to the clipboard */
-  .clue-note{display:block;width:100%;max-width:300px;margin:14px 0 0 auto;padding:12px 14px 14px;border:0;background:#FFE873;color:#2B2410;font-family:"Segoe Print","Bradley Hand","Chalkboard SE","Marker Felt",cursive;font-size:14px;line-height:1.45;text-align:left;box-shadow:0 8px 10px -8px #000a;transform:rotate(1.2deg);cursor:pointer}
+  .clue-note{display:block;width:100%;max-width:300px;margin:14px 0 0 auto;padding:12px 14px 14px;border:0;background:#FFE873;color:#2B2410;font-family:Caveat,"Segoe Print","Bradley Hand","Chalkboard SE","Marker Felt",cursive;font-size:20px;font-weight:500;line-height:1.22;text-align:left;box-shadow:0 8px 10px -8px #000a;transform:rotate(1.2deg);cursor:pointer}
   .clue-note:hover{transform:rotate(1.2deg) translateY(-2px)}
   .clue-note:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .clue-note.got{background:#FFF3B0;cursor:default}
   .clue-note.got::after{content:'On your clipboard \2713';display:block;margin-top:8px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B5A1E}
-  #storage[data-theme="conference"] .clue-note{background:#FFFEF8;font-family:var(--serif);font-style:italic}
+  #storage[data-theme="conference"] .clue-note{background:#FFFEF8}
   #storage[data-theme="conference"] .clue-note.got{background:#F4F2EA}
   /* A piece of the torn key tag */
   .tag-piece{display:flex;align-items:center;gap:10px;margin:14px 0 0 auto;padding:11px 22px 11px 12px;border:0;background:#E9D9A6;color:#3A2E12;font-family:var(--mono);font-size:16px;font-weight:600;letter-spacing:.16em;cursor:pointer;transform:rotate(-4deg);filter:drop-shadow(0 3px 2px #0006);clip-path:polygon(0 0, 90% 0, 100% 16%, 93% 33%, 100% 50%, 92% 68%, 100% 84%, 94% 100%, 0 100%)}
