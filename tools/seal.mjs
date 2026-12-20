@@ -7,6 +7,7 @@
 //   node tools/seal.mjs open-room [file]   decrypt a back room into file (default rooms/<phrase>.html)
 //   node tools/seal.mjs seal-room [file]   encrypt file as the back room for a room phrase
 //   node tools/seal.mjs remove-room        take the room for a room phrase out of index.html
+//   node tools/seal.mjs rehash             re-key how room phrases are recognized (EXHIBIT_ROOMS)
 //
 // The phrase comes from EXHIBIT_PHRASE or a hidden prompt, and is normalized exactly as the
 // page does it: uppercase, letters only. `seal` refuses a phrase that doesn't unlock the current
@@ -38,6 +39,16 @@ const b64 = buf => Buffer.from(buf).toString('base64');
 const unb64 = s => new Uint8Array(Buffer.from(s, 'base64'));
 const roomId = async file => (await sha256(`room:${path.basename(file, '.html')}`)).slice(0, 12);
 const sha256 = async s => Buffer.from(await subtle.digest('SHA-256', enc.encode(s))).toString('hex');
+// How the page recognizes a room's phrase (and the vault key): PBKDF2 salted with P.lookup, as
+// slow to guess as the rooms' own encryption. Pages from before P.lookup used plain SHA-256;
+// `rehash` moves one over.
+async function lookupHash(P, phrase) {
+  if (!P.lookup) return sha256(phrase);
+  const base = await subtle.importKey('raw', enc.encode(phrase), 'PBKDF2', false, ['deriveBits']);
+  const bits = await subtle.deriveBits({ name: 'PBKDF2', salt: unb64(P.lookup), iterations: P.iter, hash: 'SHA-256' }, base, 256);
+  return Buffer.from(bits).toString('hex');
+}
+const freshSalt = () => b64(crypto.getRandomValues(new Uint8Array(16)));
 
 async function deriveKey(phrase, salt, iter, usage) {
   const base = await subtle.importKey('raw', enc.encode(phrase), 'PBKDF2', false, ['deriveKey']);
@@ -116,10 +127,28 @@ async function main() {
   if (!m) throw new Error('Could not find the `const P = {...};` line in index.html.');
   const P = JSON.parse(m[1]);
   const rooms = roomsOf(P);
+  if (!P.lookup && !rooms.length) P.lookup = freshSalt();  // a page with no rooms yet starts slow
+
+  if (cmd === 'rehash') {
+    // Re-key how every room's phrase is recognized, under a fresh lookup salt. It needs every
+    // room phrase (EXHIBIT_ROOMS, comma-separated), so no room is left unrecognizable.
+    const phrases = (process.env.EXHIBIT_ROOMS ?? '').split(',').map(normalize).filter(Boolean);
+    if (!phrases.length) throw new Error('Set EXHIBIT_ROOMS to every room phrase, comma-separated.');
+    const next = { ...P, lookup: freshSalt() }, hashes = new Map();  // room index -> new hash
+    for (const phrase of phrases) {
+      const old = await lookupHash(P, phrase), i = rooms.findIndex(r => r.hash === old);
+      if (i < 0) throw new Error(`No room opens with ${phrase}; index.html was not changed.`);
+      hashes.set(i, await lookupHash(next, phrase));
+    }
+    const missing = rooms.length - hashes.size;
+    if (missing) throw new Error(`${missing} room phrase${missing === 1 ? ' is' : 's are'} missing from EXHIBIT_ROOMS; index.html was not changed.`);
+    await save(withRooms(next, rooms.map((r, i) => ({ ...r, hash: hashes.get(i) }))));
+    return console.log(`Rehashed all ${rooms.length} room phrases under a fresh lookup salt. Run check, then commit index.html only.`);
+  }
 
   if (cmd === 'check' || cmd === 'open') {
     const phrase = await askPhrase('Phrase', 'EXHIBIT_PHRASE');
-    const hash = await sha256(phrase);
+    const hash = await lookupHash(P, phrase);
     if (rooms.some(r => r.hash === hash)) throw new Error('That is a room phrase, not the real one.');
     const pt = await decrypt(P, phrase);
     if (pt === null) throw new Error('That phrase does not unlock index.html.');
@@ -146,7 +175,7 @@ async function main() {
         throw new Error('That phrase does not unlock the current index.html. Check it, or pass --new-phrase to change it.');
       }
     }
-    const hash = await sha256(phrase);
+    const hash = await lookupHash(P, phrase);
     if (rooms.some(r => r.hash === hash)) throw new Error('That is a room phrase; the exhibit would never open.');
 
     await save(withRooms({ ...P, ...(await sealBox(plaintext, phrase, P.iter)) }, rooms));
@@ -157,7 +186,7 @@ async function main() {
     const adding = cmd === 'seal-room' && flags.has('--new');
     const phrase = await askPhrase(adding ? 'New room phrase' : 'Room phrase', process.env.EXHIBIT_ROOM ? 'EXHIBIT_ROOM' : 'EXHIBIT_DECOY');
     if (await decrypt(P, phrase) !== null) throw new Error('That is the real phrase; it has to open the exhibit, not a room.');
-    const hash = await sha256(phrase), at = rooms.findIndex(r => r.hash === hash);
+    const hash = await lookupHash(P, phrase), at = rooms.findIndex(r => r.hash === hash);
     if (at < 0 && !adding) {
       throw new Error(`No room opens with that phrase (${rooms.length} sealed).` +
         (cmd === 'seal-room' ? ' To add a room under it, pass --new.' : ''));
@@ -205,10 +234,12 @@ async function main() {
   node tools/seal.mjs open-room [file]   decrypt a back room into file (default rooms/<phrase>.html)
   node tools/seal.mjs seal-room [file]   encrypt file as the back room for a room phrase
   node tools/seal.mjs remove-room        take a back room out of index.html
+  node tools/seal.mjs rehash             re-key how room phrases are recognized (needs EXHIBIT_ROOMS)
 Options: --new-phrase (seal: use a different phrase), --new (seal-room: add a room under a new phrase),
          --uncounted (seal-room: leave the room out of the page's tally of rooms to find)
          --gate=radio|stars (seal-room: the room opens only from the radio, or from the sky)
-Env:     EXHIBIT_PHRASE, EXHIBIT_ROOM (skip the prompts; EXHIBIT_DECOY still works for EXHIBIT_ROOM)`);
+Env:     EXHIBIT_PHRASE, EXHIBIT_ROOM (skip the prompts; EXHIBIT_DECOY still works for EXHIBIT_ROOM),
+         EXHIBIT_ROOMS (rehash: every room phrase, comma-separated)`);
 }
 
 main().catch(err => { console.error(err.message); process.exit(1); });
