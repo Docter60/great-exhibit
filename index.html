@@ -553,9 +553,19 @@
   .dark-room{position:relative}
   .darkness{position:absolute;inset:-14px 0 0;z-index:3;pointer-events:none;--x:50%;--y:200px;--r:150px;background:radial-gradient(circle var(--r) at var(--x) var(--y), #0000 0, #0000 42%, #040506e8 76%, #040506fb 100%)}
   .darkness.red{background:radial-gradient(circle var(--r) at var(--x) var(--y), #FF2E2E3a 0, #FF2E2E26 42%, #040506e8 76%, #040506fb 100%)}
-  .darkness.pitch{background:#040506fc}
+  .darkness.pitch{background:#000}
   .darkness.out{background:#040506}
-  .unlit{filter:brightness(.08) blur(1px)}
+  .unlit{filter:brightness(0)}
+  /* No flashlight yet: the whole basement goes black but for a thin glow from the stairwell, which
+     just reaches the header and the note on the bottom step */
+  #storage[data-theme="basement"]:has(.darkness.pitch){background:radial-gradient(ellipse 46% 15% at 50% 0, #22262B, transparent 72%), #000}
+  body.room.basement:has(.darkness.pitch){background:#000}
+  #storage[data-theme="basement"]:has(.darkness.pitch) .st-head h1{color:#A9ADA9}
+  #storage[data-theme="basement"]:has(.darkness.pitch) .lede{color:#8E928E}
+  #storage[data-theme="basement"]:has(.darkness.pitch) .eyebrow{color:#9C8A4E}
+  #storage[data-theme="basement"]:has(.darkness.pitch) [data-needs-light], #storage[data-theme="basement"]:has(.darkness.pitch) .st-foot{display:none}  /* nothing to see down there yet, so the way out comes up under the note */
+  #storage[data-theme="basement"]:has(.darkness.pitch) .st-exit{padding-top:28px}
+  #storage[data-theme="basement"]:has(.darkness.pitch) .no-light-note .crate{box-shadow:0 0 60px -10px #E9D9A622, 0 14px 24px -16px #000}
   .crates.no-light-note{max-width:640px;grid-template-columns:minmax(0, 1fr);padding-bottom:8px}
   .crate p.hand{font-family:Caveat, cursive;font-size:24px;line-height:1.25}
   .panel-card{grid-row:span 2}
