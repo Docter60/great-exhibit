@@ -16,9 +16,14 @@
 // room instead of the exhibit; each room is sealed under its own phrase. `seal-room` replaces
 // the room for a phrase it already knows, and adds a room only with --new, so a typo can't
 // quietly create a stray one.
+//
+// Everything is compressed (raw DEFLATE) before it's encrypted, which shrinks the page by about
+// two thirds of the sealed text; a compressed box is marked z: 1. Boxes sealed before that
+// (no z) still open.
 
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -58,19 +63,21 @@ async function deriveKey(phrase, salt, iter, usage) {
 
 async function decrypt(P, phrase) {
   const key = await deriveKey(phrase, unb64(P.salt), P.iter, 'decrypt');
+  let bytes;
   try {
-    return new TextDecoder().decode(await subtle.decrypt({ name: 'AES-GCM', iv: unb64(P.iv) }, key, unb64(P.ct)));
+    bytes = new Uint8Array(await subtle.decrypt({ name: 'AES-GCM', iv: unb64(P.iv) }, key, unb64(P.ct)));
   } catch {
     return null;
   }
+  return new TextDecoder().decode(P.z ? inflateRawSync(bytes) : bytes);
 }
 
 async function encrypt(plaintext, phrase, iter) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await deriveKey(phrase, salt, iter, 'encrypt');
-  const ct = await subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plaintext));
-  return { salt: b64(salt), iv: b64(iv), ct: b64(ct) };
+  const ct = await subtle.encrypt({ name: 'AES-GCM', iv }, key, deflateRawSync(enc.encode(plaintext), { level: 9 }));
+  return { salt: b64(salt), iv: b64(iv), ct: b64(ct), z: 1 };
 }
 
 function promptHidden(question) {
@@ -178,7 +185,8 @@ async function main() {
     const hash = await lookupHash(P, phrase);
     if (rooms.some(r => r.hash === hash)) throw new Error('That is a room phrase; the exhibit would never open.');
 
-    await save(withRooms({ ...P, ...(await sealBox(plaintext, phrase, P.iter)) }, rooms));
+    const { z: _z, ...unsealed } = P;
+    await save(withRooms({ ...unsealed, ...(await sealBox(plaintext, phrase, P.iter)) }, rooms));
     return console.log(`Sealed ${path.relative(process.cwd(), file)} into index.html. Review with git diff, then commit index.html only.`);
   }
 
