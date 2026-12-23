@@ -2148,6 +2148,8 @@ let logPages = stored(LOG_STORE, {});
 const uvDone = () => Object.keys(uv.marks || {}).length >= UV_TOTAL;
 const grand = () => !!(FINAL_ROOM && found[FINAL_ROOM.id || FINAL_ROOM.hash]);
 const roomsFound = () => (found.exhibit ? 1 : 0) + ROOM_IDS.filter(id => found[id]).length;
+// Whether this browser has opened the room with this theme (a room's id gives nothing away, its theme does).
+const themeFound = theme => Object.values(found).some(f => f?.theme === theme);
 // Record a room as found, with the phrase that opened it; true if it's the first time on
 // this browser.
 function foundRoom(id, name, phrase, theme) {
@@ -2377,6 +2379,7 @@ function enterPhrase(phrase) {
 }
 // Under a find, once it points somewhere: a button that goes there, typed in and sent like any
 // phrase. The phrase is the find's own (the tag's pieces, the marks in order) where it can be.
+// Only for a room already found: until then the button would give the room away.
 function goSlot(id, label, phrase) {
   const slot = $(id);
   slot.replaceChildren();
@@ -3211,7 +3214,7 @@ function renderStars() {
     return item('li', 'got', btn);
   }));
   $('finds-stars-count').textContent = `${[...charted].filter(id => id !== 'Oph').length} of 12${charted.has('Oph') ? ' + 1' : ''}`;
-  goSlot('finds-stars-go', 'To the Observatory', allTwelve() && charted.has('Oph') && 'OPHIUCHUS');
+  goSlot('finds-stars-go', 'To the Observatory', allTwelve() && charted.has('Oph') && themeFound('observatory') && 'OPHIUCHUS');
 }
 skyLayout();
 addEventListener('resize', skyLayout);
@@ -3326,7 +3329,7 @@ function renderParts() {
     return li;
   }));
   $('finds-parts-count').textContent = `${parts.length} of ${PARTS_TOTAL}`;
-  goSlot('finds-parts-go', 'To the Workshop', parts.length > 0 && 'WORKSHOP');
+  goSlot('finds-parts-go', 'To the Workshop', parts.length > 0 && themeFound('workshop') && 'WORKSHOP');
 }
 
 // The workshop's multimeter (data-meter): tap a resistor you're carrying and it reads it,
@@ -3631,7 +3634,7 @@ function renderPanelFinds() {
   $('finds-tag-count').textContent = `${pieces} of ${TAG_TOTAL}`;
   box.replaceChildren(...Array.from({length: TAG_TOTAL}, (_, i) => item('span', tag[i + 1] ? 'got' : '', tag[i + 1] || '?')));
   box.setAttribute('aria-label', `A torn key tag: ${Array.from({length: TAG_TOTAL}, (_, i) => tag[i + 1] || 'a missing piece').join(', ')}`);
-  goSlot('finds-tag-go', 'To the room on the tag', tagPhrase());
+  goSlot('finds-tag-go', 'To the room on the tag', themeFound('basement') && tagPhrase());
   $('finds-clues-head').hidden = $('finds-clues').hidden = !ids.length;
   $('finds-clues-count').textContent = `${ids.length} of ${CLUES_TOTAL}${panel.key ? ' \u00B7 lights on' : ''}`;
   $('finds-clues').replaceChildren(...ids.map(id => item('li', '', clues[id])));
@@ -4044,7 +4047,7 @@ function renderUvFinds() {
   note.textContent = n >= UV_TOTAL ? 'Read in order, they name one more room. Say it at the lock screen.'
     : n >= 4 ? 'Ink is where the blacklight finds it. The rooms the rest are in are under each slot.'
     : 'Switch the blacklight on in a room and sweep it over everything. Some of the ink is numbered.';
-  goSlot('finds-uv-go', 'To the room the marks name', n >= UV_TOTAL && Array.from({length: UV_TOTAL}, (_, i) => got[i + 1]).join(''));
+  goSlot('finds-uv-go', 'To the room the marks name', n >= UV_TOTAL && themeFound('control') && Array.from({length: UV_TOTAL}, (_, i) => got[i + 1]).join(''));
 }
 
 // A room under the stars (data-starfield on its header): a sky behind everything with a
