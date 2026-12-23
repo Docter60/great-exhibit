@@ -1307,7 +1307,7 @@
     <div class="finds-key" id="finds-key"></div>
     <p class="finds-note" id="finds-note"></p>
     <div id="finds-turn-slot"></div>
-    <p class="finds-foot"><span><span class="mouse-only">Click</span><span class="touch-only">Tap</span> a room to go back in, or a constellation to see it again. Flybys are caught with a <span class="mouse-only">click</span><span class="touch-only">tap</span>.</span><span class="finds-acts"><button type="button" id="finds-copy">Copy my finds</button><button type="button" id="finds-move-open" aria-expanded="false" aria-controls="finds-move">Move to another device</button><button type="button" id="finds-reset">Start over</button></span></p>
+    <p class="finds-foot"><span><span class="mouse-only">Click</span><span class="touch-only">Tap</span> a room to go back in<span id="finds-foot-stars" hidden>, or a constellation to see it again</span>. Flybys are caught with a <span class="mouse-only">click</span><span class="touch-only">tap</span>.</span><span class="finds-acts"><button type="button" id="finds-copy">Copy my finds</button><button type="button" id="finds-move-open" aria-expanded="false" aria-controls="finds-move">Move to another device</button><button type="button" id="finds-reset">Start over</button></span></p>
     <div class="finds-move" id="finds-move" hidden>
       <p>Progress is saved in this browser only (and an iPhone's home-screen copy keeps its own). To carry on somewhere else, copy this code and paste it into Your finds there.</p>
       <label for="move-code">This browser's progress</label>
@@ -2454,12 +2454,13 @@ $('move-load').addEventListener('click', async () => {
   location.reload();
 });
 
-// Copy my finds: the counts only, to brag about in the team chat. No phrases, no spoilers.
+// Copy my finds: the counts only, to brag about in the team chat. No phrases, no spoilers
+// (the stars only once one is charted, like the star chart in Your finds).
 function findsText() {
   const stars = [...charted].filter(id => id !== 'Oph').length;
   const vault = vaultOpen ? 'Vault open' : `Vault key ${keyTyped.filter(Boolean).length}/${KEY_LENGTH}`;
   const notes = Object.keys(clues).length;
-  return `The Great Exhibit \u00B7 Christmas 2026\nRooms ${roomsFound()}/${ROOM_TOTAL} \u00B7 Flybys ${caught.size}/${ALL.length} \u00B7 Stars ${stars}/12${charted.has('Oph') ? ' +1' : ''} \u00B7 ${vault}${notes ? ` \u00B7 Notes ${notes}/${CLUES_TOTAL}` : ''}${panel.key ? ' \u00B7 Lights on' : ''}${grand() ? ' \u00B7 \u2605 Grand Curator' : ''}\n${location.origin}${location.pathname}`;
+  return `The Great Exhibit \u00B7 Christmas 2026\nRooms ${roomsFound()}/${ROOM_TOTAL} \u00B7 Flybys ${caught.size}/${ALL.length}${charted.size ? ` \u00B7 Stars ${stars}/12${charted.has('Oph') ? ' +1' : ''}` : ''} \u00B7 ${vault}${notes ? ` \u00B7 Notes ${notes}/${CLUES_TOTAL}` : ''}${panel.key ? ' \u00B7 Lights on' : ''}${grand() ? ' \u00B7 \u2605 Grand Curator' : ''}\n${location.origin}${location.pathname}`;
 }
 $('finds-copy').addEventListener('click', async e => {
   const btn = e.currentTarget, text = findsText();
@@ -2478,7 +2479,10 @@ $('finds-copy').addEventListener('click', async e => {
   btn.timer = setTimeout(() => { btn.textContent = 'Copy my finds'; }, 2000);
 });
 $('finds-reset').addEventListener('click', () => {
-  if (!confirm('Clear every room, flyby, constellation, resistor, note, key tag piece, blacklight mark and vault key letter found on this browser, and everything played with in the rooms?')) return;
+  // (naming only the kinds of find this browser has, so the question gives nothing away)
+  const kinds = ['room', 'flyby', charted.size && 'constellation', parts.length && 'resistor', Object.keys(clues).length && 'note',
+    Object.keys(tag).length && 'key tag piece', uv.have && 'blacklight mark', 'vault key letter'].filter(Boolean);
+  if (!confirm(`Clear every ${kinds.slice(0, -1).join(', ')} and ${kinds.at(-1)} found on this browser, and everything played with in the rooms?`)) return;
   parts = [];
   bench = {};
   clues = {};
@@ -3193,6 +3197,7 @@ function signArt(id) {
 }
 function renderStars() {
   $('finds-stars-head').hidden = $('finds-stars').hidden = !charted.size;
+  $('finds-foot-stars').hidden = !charted.size;  // (no word of the sky until a sign is charted)
   const shown = charted.has('Oph') || allTwelve() ? SIGNS : TWELVE;
   $('finds-stars').replaceChildren(...shown.map(s => {
     const got = charted.has(s.id), thumb = item('span', 'thumb');
